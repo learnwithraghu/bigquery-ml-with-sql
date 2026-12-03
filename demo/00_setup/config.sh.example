@@ -1,0 +1,4 @@
+export PROJECT_ID="your-project-id"
+export LOCATION="US"
+export DATASET="shopsmart"
+export CONNECTION="gemini_conn"
