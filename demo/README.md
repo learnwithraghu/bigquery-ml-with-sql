@@ -1,5 +1,7 @@
 # ShopSmart Demo: BigQuery ML with SQL
 
+> **Legacy demos:** The instructions below describe the previous CLI-based course. For the current console-only regression, classification, and clustering workflow, use the [console demo guide](console/README.md).
+
 This presenter-run demo follows a fictional online store, ShopSmart, from an empty BigQuery dataset to several machine-learning use cases. You will create synthetic customer, product, order, and review data, explore it with SQL, then train or call models for churn, sales forecasting, customer segments, product recommendations, and review analysis.
 
 The folders are numbered in the order you should work through them. Each folder README explains the question it answers, what its script does, what to look for in the results, and any prerequisites.

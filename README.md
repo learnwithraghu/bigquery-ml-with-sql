@@ -1,8 +1,8 @@
 # BigQuery ML for Beginners: Machine Learning with Just SQL
 
-A free 1-hour course showing the power of BigQuery on Google Cloud.
+An instructor-led one-hour introduction to regression, classification, and clustering with BigQuery ML and a fictional store, **ShopSmart**.
 
-- [`course/`](course/) – the 1-hour lesson plan and speaker notes (start with `course/notes.md`).
-- [`demo/`](demo/) – live demo scripts (presenter-run) built around a fictional e-commerce store, **ShopSmart**.
+- [Instructor guide](course/instructor-guide.md): detailed concepts, teaching guidance, and slide-ready material.
+- [Console-only demo](demo/console/README.md): create a dataset, create and populate a table, and train and use three models in BigQuery Studio.
 
-Prerequisites: a GCP project with billing enabled, `gcloud` + `bq` CLIs, and console access.
+You need a Google Cloud project with billing enabled, suitable BigQuery permissions, and access to the console. No command-line tools or external AI services are required for the course.
