@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopSmart: ML in SQL</title>
+<meta name="claude:search" content="An interactive teaching walkthrough that follows one fictional retailer, ShopSmart, through machine learning done entirely in BigQuery SQL. Visual diagrams on the left, explanation, highlighted SQL and predict-then-reveal questions on the right. Sage-green and plum look, keyboard driven, with a pacing timer. Similar to an explorable explanation or an interactive course.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: visual stage on the left, one narrow teaching column on the right (title, why, step, SQL, quiz). */
+:root{
+  --sage:#e3eadb;--sage-2:#d3dec8;--card:#f4f7ef;--line:#b9c8ab;
+  --plum:#33203f;--plum-2:#6a3b7d;--lilac:#d6c4ea;
+  --coral:#ec6a4c;--butter:#f3d68b;--moss:#4f8260;--mut:#665f70;
+  --code:#2a1836;
+  --display:'Bricolage Grotesque','Trebuchet MS',sans-serif;--body:'Figtree',system-ui,sans-serif;--mono:'DM Mono',ui-monospace,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--sage);color:var(--plum);font-family:var(--body);font-size:16px;display:flex;flex-direction:column;min-height:100vh;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow-x:hidden}
+header{display:flex;align-items:center;gap:16px;padding-block:14px}
+.brand{font:800 18px var(--display);letter-spacing:-.01em;white-space:nowrap}
+.brand i{font-style:normal;color:var(--coral)}
+.act{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut);white-space:nowrap}
+.ticks{flex:1;display:flex;gap:6px;min-width:0}
+.tick{flex:1;height:6px;border-radius:3px;background:var(--sage-2);border:0;cursor:pointer;padding:0;transition:.25s}
+.tick.done{background:var(--plum-2)}.tick.cur{background:var(--coral);transform:scaleY(1.8)}
+.clock{font:500 12px var(--mono);color:var(--mut);cursor:pointer;white-space:nowrap}.clock b{color:var(--plum)}
+.btn{font:600 13px var(--body);border:0;background:var(--card);color:var(--plum);border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:0 0 0 1.5px var(--plum) inset;transition:.15s}
+.btn:hover{background:var(--butter)}
+.btn.pri{background:var(--plum);color:var(--card);box-shadow:none}.btn.pri:hover{background:var(--plum-2)}
+.btn[disabled]{opacity:.35;pointer-events:none}
+.btn:focus-visible,.tick:focus-visible,.opt:focus-visible,.dot:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.9fr);gap:28px;padding-block:6px 10px;min-height:0}
+.stage{background:var(--card);border-radius:28px;position:relative;overflow:hidden;min-height:480px;display:flex;align-items:center;justify-content:center;padding:18px;
+  background-image:radial-gradient(var(--sage-2) 1.2px,transparent 1.4px);background-size:24px 24px;box-shadow:0 0 0 1.5px var(--line) inset}
+.stage>*{max-width:100%}
+.gsvg,.csvg{width:100%;height:100%;max-height:72vh}
+.gsvg text,.csvg text{font-family:var(--body);fill:var(--plum)}
+.side{display:flex;flex-direction:column;gap:14px;min-width:0}
+.kicker{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--coral)}
+h1{font:800 clamp(28px,3.1vw,42px)/1.04 var(--display);margin:6px 0 0;letter-spacing:-.02em;text-wrap:balance}
+.lede{font-size:16px;line-height:1.55;color:#4a3d55;margin:0;max-width:60ch}
+.step{background:var(--plum);color:var(--card);border-radius:18px;padding:14px 18px;animation:rise .35s}
+.step .n{font:500 11px var(--mono);letter-spacing:.1em;color:var(--lilac)}
+.step .cap{font:700 19px/1.3 var(--display);margin-top:4px}
+.say{display:none;margin-top:10px;padding-top:10px;border-top:1px solid #ffffff30;font-size:14px;line-height:1.55;color:#e6dcef}
+body.notes .say{display:block}
+.say:before{content:"SAY  ";font:500 11px var(--mono);color:var(--butter)}
+pre.code{margin:0;background:var(--code);color:#ece3f3;border-radius:18px;padding:12px 0;font:400 12.5px/1.7 var(--mono);overflow:auto;max-height:32vh}
+.ln{display:block;padding:0 16px 0 13px;white-space:pre;border-left:3px solid transparent;opacity:.4;transition:.25s}
+.ln.on{opacity:1;background:#ffffff14;border-left-color:var(--butter)}
+.k{color:#f4a38f}.f{color:#9fe0bf}.s{color:#f3d68b}.c{color:#9a8aa8;font-style:italic}.i{color:#c9b7f0}.d{color:#f0b6d9}
+.qz{background:var(--butter);border-radius:18px;padding:14px 16px;animation:rise .35s}
+.qz h6{margin:0 0 4px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#7a5a05}
+.qz p{margin:0 0 10px;font:700 17px/1.3 var(--display)}
+.opts{display:grid;gap:8px}
+.opt{font:600 14px var(--body);text-align:left;border:0;background:#fff8;color:var(--plum);border-radius:12px;padding:10px 12px;cursor:pointer;box-shadow:0 0 0 1.5px #7a5a0555 inset;transition:.15s}
+.opt:hover{background:#fff}
+.opt.ok{background:var(--moss);color:#fff;box-shadow:none}.opt.no{background:#f7c9bd;box-shadow:none;opacity:.8}
+.why{margin-top:10px;font-size:14px;line-height:1.5}
+.foot{display:flex;align-items:center;justify-content:center;gap:16px;padding-block:12px 18px}
+.dots{display:flex;gap:8px}
+.dot{width:11px;height:11px;border-radius:50%;border:0;background:var(--sage-2);cursor:pointer;padding:0;box-shadow:0 0 0 1.5px var(--plum) inset}
+.dot.on{background:var(--coral);box-shadow:none}.dot.past{background:var(--plum);box-shadow:none}
+.hint{position:absolute;right:16px;bottom:10px;font:500 11px var(--mono);color:var(--mut)}
+.nt{font:700 15px var(--display)}.nt.mono{font-family:var(--mono);font-size:13px}
+.ns{font-size:11.5px;fill:#5b4d66!important}
+.node.foc .front{animation:pop .45s}
+.edge{fill:none;stroke:var(--plum);stroke-width:2.2}
+.edge.foc{stroke:var(--coral);stroke-width:3;stroke-dasharray:8 7;animation:flow .8s linear infinite}
+.elab{font:500 11px var(--mono);fill:var(--plum)!important}
+.lab{font:700 13px var(--body);fill:var(--coral)!important}
+@keyframes flow{to{stroke-dashoffset:-30}}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.pnl{background:#fff;border-radius:16px;padding:12px 14px;animation:rise .4s;overflow-x:auto;min-width:0;box-shadow:0 0 0 1.5px var(--line) inset}
+.pnl h5{margin:0 0 8px;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.stack{width:100%;display:flex;flex-direction:column;gap:14px}
+.tbl{width:100%;border-collapse:collapse;font:12.5px var(--mono);font-variant-numeric:tabular-nums}
+.tbl th{background:var(--plum);color:var(--card);padding:7px 9px;text-align:right;font-weight:500}
+.tbl td{padding:6px 9px;border-bottom:1px solid var(--sage-2);text-align:right}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr.c1 td{background:#f9ddd5}
+.tbl .t{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px}
+.t.a{background:var(--lilac)}.t.b{background:var(--butter)}
+.fields{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.fld{background:#fff;border-radius:14px;padding:12px;box-shadow:0 0 0 1.5px var(--line) inset;animation:rise .4s}
+.fld b{display:block;font:500 13px var(--mono)}.fld small{display:block;color:var(--mut);font-size:12px;margin-top:4px;line-height:1.35}
+.fld .ty{float:right;font:500 10px var(--mono);color:var(--plum-2)}
+.fld.feat{background:#efe6f8}.fld.lab2{background:#fde3dc}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.tile{background:#fff;border-radius:16px;padding:14px;box-shadow:0 0 0 1.5px var(--line) inset;animation:rise .4s}
+.tile b{display:block;font:800 34px var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tile span{font-size:12.5px;color:var(--mut)}
+.tile.q b{color:var(--coral)}
+.tile.good b{color:var(--moss)}
+.bal{height:34px;border-radius:12px;overflow:hidden;display:flex;margin-top:8px}
+.bal i{display:flex;align-items:center;justify-content:center;font:600 12px var(--mono);color:#fff;transition:width .6s}
+.ov{position:fixed;inset:0;background:#33203f99;display:none;align-items:center;justify-content:center;z-index:9;padding:20px}
+.ov.show{display:flex}
+.ovb{background:var(--sage);border-radius:26px;padding:24px;max-width:860px;width:100%;max-height:90vh;overflow:auto}
+.ovb h2{font:800 28px var(--display);margin:0 0 4px}
+.ovg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:14px}
+.ovi{border:0;border-radius:16px;padding:12px 14px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit;box-shadow:0 0 0 1.5px var(--line) inset}
+.ovi:hover{background:var(--butter)}.ovi b{font:500 11px var(--mono);color:var(--coral)}.ovi span{display:block;font:700 16px var(--display);margin-top:2px}.ovi small{color:var(--mut)}
+@media (max-width:920px){main{grid-template-columns:1fr}.stage{min-height:340px}.act,.brand{display:none}pre.code{max-height:none}.fields,.tiles{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.viz{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:18px;padding:12px 16px;box-shadow:0 0 0 2px var(--moss) inset;animation:rise .35s}
+.viz[hidden]{display:none}
+.viz svg{flex:none;width:30px;height:30px;margin-top:2px}
+.viz h6{margin:0;font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--moss)}
+.viz .path{font:700 16px/1.35 var(--display);margin:3px 0}
+.viz p{margin:0;font-size:13.5px;line-height:1.45;color:#4a3d55}
+.ovi em{font:500 10px var(--mono);font-style:normal;color:#fff;background:var(--moss);border-radius:99px;padding:2px 8px;margin-left:8px}
+.codewrap{position:relative}.codewrap pre.code{padding-top:42px}
+.copy{position:absolute;top:8px;right:10px;z-index:2;font:500 11px var(--mono);background:#ffffff1f;color:#ece3f3;border:0;border-radius:999px;padding:6px 12px;cursor:pointer}
+.copy:hover{background:#ffffff3a}
+pre.code.plain .ln{opacity:1}
+.wrow{display:flex;align-items:center;gap:10px;margin:11px 0}
+.wrow span{width:112px;font:500 12px var(--mono);flex:none}
+.wrow b{font:500 12px var(--mono);white-space:nowrap}
+.wrow .qm{font:800 22px var(--display);color:var(--coral)}
+.wbar{flex:1;min-width:60px;display:flex}.wbar i{display:block;height:18px;border-radius:9px}
+.wbar.full{background:var(--sage);border-radius:9px}
+.srow{display:flex;align-items:center;gap:12px;margin:12px 0;font:500 12px var(--mono)}.srow span{width:104px;flex:none}.srow input{flex:1;min-width:0;accent-color:var(--plum-2)}.srow b{width:44px;text-align:right}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}
+.big{display:block;font:800 36px var(--display);letter-spacing:-.02em}.sm{font-size:12.5px;color:var(--mut);line-height:1.4}
+.chips i{font-style:normal;display:inline-block;background:var(--lilac);border-radius:99px;padding:2px 10px;margin:2px 3px 2px 0;font:500 12px var(--mono)}
+.pnl.warn{background:#fde3dc}
+.foothint{font:500 11px var(--mono);color:var(--mut);white-space:nowrap}
+.kit{margin-top:14px}.kh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px}
+pre.kc{max-height:240px}
+@media (max-width:920px){.grid3{grid-template-columns:1fr}.foothint{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Shop<i>Smart</i></div>
+  <div class="act" id="act"></div>
+  <div class="ticks" id="ticks"></div>
+  <div class="clock" id="clock" title="Click to start or pause the timer"></div>
+  <button class="btn" id="kitbtn">SQL kit</button>
+  <button class="btn" id="ovbtn">Stages</button>
+  <button class="btn" id="nbtn">Notes: off</button>
+</header>
+<main>
+  <section class="stage" id="stage"></section>
+  <section class="side">
+    <div><div class="kicker" id="kick"></div><h1 id="title"></h1></div>
+    <p class="lede" id="lede"></p>
+    <div class="step" id="step"></div>
+    <div class="codewrap"><button class="copy" id="copy" aria-label="Copy SQL">Copy SQL</button><pre class="code" id="code"></pre></div>
+    <div class="viz" id="viz" hidden></div>
+    <div class="qz" id="qz" hidden></div>
+  </section>
+</main>
+<div class="foot">
+  <button class="btn" id="prev">← Back</button>
+  <div class="dots" id="dots"></div>
+  <button class="btn pri" id="next">Next →</button>
+  <span class="foothint">← → step · N notes · O stages</span>
+</div>
+<div class="ov" id="kit"><div class="ovb"><h2>SQL kit</h2><div style="color:var(--mut);font-size:14px;margin-bottom:6px">Copy one statement at a time, or everything in run order (the cleanup script is left out of Copy all on purpose). Uses your default project; nothing to edit.</div><button class="btn pri" id="kitall">Copy all demo SQL</button><div id="kitlist"></div></div></div>
+<div class="ov" id="ov"><div class="ovb"><h2 id="ovh"></h2><div style="color:var(--mut);font-size:14px">Click a stage to jump. Esc closes.</div><div class="ovg" id="ovg"></div></div></div>
+
+<script>
+// ---------- helpers ----------
+const COL={plum:['#e7dcf0','#6a3b7d'],sage:['#dfe8d4','#4f8260'],coral:['#fbd8cd','#ec6a4c'],butter:['#faeab9','#c79a2b'],lilac:['#e4d8f4','#8a64b8'],moss:['#cfe6d6','#4f8260'],ghost:['#eee9f1','#b5aabd']};
+const N=(id,x,y,w,h,t,s,c,at,mono)=>({id,x,y,w,h,t,s:s||'',c,at,mono});
+const E=(a,b,l,at)=>({a,b,l,at});
+const L=(x,y,t,at)=>({x,y,t,at});
+const code=s=>{const lines=[],marks=[];s.split('\n').forEach(l=>{const m=/\s*§([\d,]+)\s*$/.exec(l);marks.push(m?m[1].split(',').map(Number):[]);lines.push(m?l.slice(0,m.index):l)});return{lines,marks}};
+
+// first ten rows of customer_snapshots, as produced by 01_data.sql
+const ROWS=[[1,20,14,616,316.36,0],[2,37,2,126,0,1],[3,54,15,1230,0,1],[4,71,3,303,64.92,0],[5,88,16,1920,0,1],[6,105,4,152,0,1],[7,122,17,969,0,1],[8,19,5,380,242.4,0],[9,36,18,1710,595.4,0],[10,53,6,684,313.2,0]];
+const COUNTS={rows:1200,churned:542,returning:658,bad:0};
+
+// ---------- stages ----------
+const DS='shopsmart_ml',TB='customers_rfm';
+const ST=[
+// ===== ACT I =====
+{act:'Act I · Why and how',t:'ShopSmart has 1,200 customers and three questions',k:'The business problem',m:2,
+ lede:'ShopSmart is a fictional online store. The team wants to know what each customer will spend, who is about to stop ordering, and which customers behave alike. We will answer all three with SQL only.',
+ r:'graph',h:440,
+ nodes:[N('cu',20,140,210,150,'A ShopSmart\ncustomer','last order 20 days ago\n14 orders · $616 spent','plum',0),
+  N('q1',330,20,190,90,'How much will\nthey spend?','next 90 days','coral',1),N('q2',330,175,190,90,'Will they\nstop ordering?','churn yes or no','butter',2),N('q3',330,330,190,90,'Who behaves\nalike?','customer groups','moss',3),
+  N('m1',600,20,140,90,'Regression','LINEAR_REG','coral',1),N('m2',600,175,140,90,'Classification','LOGISTIC_REG','butter',2),N('m3',600,330,140,90,'Clustering','KMEANS','moss',3)],
+ edges:[E('cu','q1','',1),E('q1','m1','',1),E('cu','q2','',2),E('q2','m2','',2),E('cu','q3','',3),E('q3','m3','',3)],
+ labels:[L(20,325,'recency · frequency · monetary',0)],
+ code:code(`-- Every customer is described by three numbers §0
+--   recency_days, frequency, monetary §0
+-- Question 1: how much will they spend?   -> LINEAR_REG §1
+-- Question 2: will they stop ordering?    -> LOGISTIC_REG §2
+-- Question 3: who behaves alike?          -> KMEANS §3`),
+ steps:[
+  {c:'Every customer is described by three numbers',say:'Recency: days since the last order. Frequency: how many orders. Monetary: total spend. This classic RFM view is all we need. Ask the room: which of these would matter most for churn?'},
+  {c:'Question one: how much will they spend next?',say:'A number, so the family is regression. The business use is revenue planning and deciding how much to invest in each customer.'},
+  {c:'Question two: will they stop ordering?',say:'A yes or no, so classification. The output is a probability per customer. That is the list the retention team wants every Monday.'},
+  {c:'Question three: who behaves alike?',say:'No label exists, so clustering finds the groups. Each model answers one question; together they give a full customer picture. We build all three, live.'}]},
+
+{act:'Act I · Why and how',t:'Why do this inside the warehouse?',k:'Why SQL only',m:2,
+ lede:'The usual ML loop copies data out, trains elsewhere, and ships a model back. Every hop is code someone has to maintain.',
+ r:'graph',h:460,
+ nodes:[N('a',20,50,120,70,'Warehouse','','plum',0),N('b',170,50,120,70,'Export','CSV / parquet','ghost',0),N('c',320,50,120,70,'Notebook','Python + libs','ghost',0),N('d',470,50,120,70,'Model file','pickle / joblib','ghost',0),N('e',620,50,120,70,'Serving API','containers','ghost',0),
+  N('w',20,320,200,90,'BigQuery','your tables','plum',2),N('x',290,310,200,110,'CREATE MODEL','train inside','coral',2,1),N('y',560,320,180,90,'ML.PREDICT','results as a table','moss',2,1)],
+ edges:[E('a','b','',0),E('b','c','',0),E('c','d','',0),E('d','e','',0),E('w','x','',2),E('x','y','',2)],
+ labels:[L(22,160,'data copies',1),L(172,160,'2nd skill stack',1),L(335,160,'env drift',1),L(480,160,'infra to run',1),L(630,160,'deploy gap',1),L(20,285,'The BigQuery ML way: data never leaves',2)],
+ code:code(`# Old way: five hops, two languages §0,1
+df = client.query(sql).to_dataframe() §0,1
+model.fit(df[features], df.label) §0,1
+joblib.dump(model, 'model.pkl')   # then deploy §0,1
+
+-- New way: one statement, inside BigQuery §2
+CREATE MODEL shopsmart_ml.my_model OPTIONS (...) AS SELECT ...; §2`),
+ steps:[
+  {c:'Five hops before a model is useful',say:'Walk the top row. Customer data leaves the warehouse, lands in a notebook, becomes a file, becomes an API. Every arrow is code someone maintains.'},
+  {c:'Each hop has a cost',say:'Copies of customer data, a second skill stack, drifting environments, infrastructure to run, and a gap between training and serving.'},
+  {c:'Bring the model to the data',say:'The warehouse is both the training ground and the scoring engine. The analyst who knows the customer table can build the model.'}]},
+
+{act:'Act I · Why and how',t:'How BigQuery ML fits together',k:'Architecture',m:2,
+ lede:'A model is an object in your dataset. You create it with one statement and use it through table functions.',
+ r:'graph',h:440,
+ nodes:[N('sto',40,340,680,70,'BigQuery storage','tables such as shopsmart_ml.customers_rfm','sage',0),N('eng',40,235,680,80,'Distributed SQL engine','the same slots that run your queries also train the model','ghost',0),
+  N('mod',40,120,300,90,'Model objects','spend_model · churn_model · customer_segments','moss',1),N('fn',380,120,340,90,'ML.* table functions','EVALUATE · PREDICT · EXPLAIN','butter',2,1),
+  N('sql',40,10,300,80,'Your SQL','CREATE MODEL, SELECT','coral',3,1),N('vx',380,10,340,80,'Vertex AI + Gemini','optional next step: remote models','lilac',4)],
+ edges:[E('sto','eng','',0),E('eng','mod','',1),E('eng','fn','',2),E('sql','mod','train',3),E('fn','vx','call',4)],
+ code:code(`-- Storage and compute are already there §0
+CREATE MODEL        -- train a model from a SELECT §1,3
+ML.EVALUATE         -- how good is it? §2
+ML.PREDICT          -- score rows §2
+REMOTE MODEL        -- call Vertex AI, optional §4`),
+ steps:[
+  {c:'Storage and compute are already there',say:'Nothing new to provision. Training uses the same engine and the same security perimeter as your queries.'},
+  {c:'A model is a dataset object',say:'It sits in the dataset beside the table and dataset permissions govern it. You will see it appear in Explorer after training.'},
+  {c:'You use models through ML.* functions',say:'Evaluate and predict are table functions, so they compose with joins, filters and views like any other SQL.'},
+  {c:'And you drive it with plain SQL',say:'Training is a statement, not a pipeline. The SELECT after AS defines the training data.'},
+  {c:'Optionally reach out to Vertex AI',say:'We stay with built-in models today. Remote models and Gemini are a natural next step.'}]},
+
+{act:'Act I · Why and how',t:'The four-step recipe',k:'The workflow we will follow',m:1,
+ lede:'Every model in this session follows the same loop. Learn it once and the three models become repetition.',
+ r:'graph',h:360,
+ nodes:[N('s1',20,110,150,130,'1. Prepare','a table with\nfeatures + label','plum',0),N('s2',210,110,150,130,'2. Train','CREATE MODEL','coral',1,1),N('s3',400,110,150,130,'3. Evaluate','ML.EVALUATE','butter',2,1),N('s4',590,110,150,130,'4. Predict','ML.PREDICT','moss',3,1)],
+ edges:[E('s1','s2','',1),E('s2','s3','',2),E('s3','s4','',3)],
+ code:code(`-- 1. Prepare: one row per customer §0
+-- 2. CREATE MODEL ... AS SELECT features, label §1
+-- 3. SELECT * FROM ML.EVALUATE(MODEL ...) §2
+-- 4. SELECT * FROM ML.PREDICT(MODEL ..., rows) §3`),
+ steps:[
+  {c:'Prepare a table of examples',say:'Rows are customers, columns are features and, for supervised models, a label. We build this table together in the next stage.'},
+  {c:'Train with CREATE MODEL',say:'One statement. The query after AS is the training data.'},
+  {c:'Evaluate on rows the model did not see',say:'Never judge a model on its training rows. We hold out every fifth customer.'},
+  {c:'Predict for any rows you like',say:'Score customers today, or new ones tomorrow. Same SQL either way.'}]},
+
+// ===== ACT II : demo data =====
+{act:'Act II · Demo: build the data',t:'Create the dataset',k:'Demo 1 · workspace',m:2,run:true,
+ lede:'Open BigQuery Studio and paste the SQL. Everything runs in your default project, so there is no project ID to type. Our dataset is shopsmart_ml.',
+ r:'graph',h:440,
+ nodes:[N('p',20,160,150,110,'Your project','the default one\nin the console','plum',0),N('d',300,160,190,110,'Dataset\nshopsmart_ml','one dedicated\nplace for the demo','moss',1),
+  N('t',570,30,170,80,'customers_rfm','table · stage 6','butter',2),N('m1',570,150,170,70,'spend_model','model · stage 10','ghost',3),N('m2',570,240,170,70,'churn_model','model · stage 12','ghost',3),N('m3',570,330,170,70,'customer_segments','model · stage 14','ghost',3)],
+ edges:[E('p','d','create',1),E('d','t','',2),E('d','m1','',3),E('d','m2','',3),E('d','m3','',3)],
+ code:code(`-- Runs in your default project. Change the location if you need to. §0
+CREATE SCHEMA IF NOT EXISTS shopsmart_ml §1
+OPTIONS (location = 'US'); §1`),
+ steps:[
+  {c:'Everything runs in your default project',say:'In BigQuery Studio the project selected at the top is the default. Unqualified names like shopsmart_ml.customers_rfm resolve to it. Billing must be enabled and you need permission to create datasets and run jobs.'},
+  {c:'One dedicated dataset keeps cleanup safe',say:'The dataset location cannot change later and tables and models must live in the same location. Use a dedicated demo dataset, never a shared one. At the end, one DROP removes everything.'},
+  {c:'First object to arrive: the table',say:'Next stage we create customers_rfm inside the dataset.'},
+  {c:'Three models will join it',say:'The greyed boxes are what we add during the session. A preview of the journey.'}]},
+
+{act:'Act II · Demo: build the data',t:'Create the table: features and labels',k:'Demo 2 · schema',m:2,run:true,
+ lede:'One row per customer snapshot. Features describe the customer on 1 January 2026. Labels describe what happened in the next 90 days.',
+ r:'data',
+ code:code(`CREATE OR REPLACE TABLE shopsmart_ml.customers_rfm ( §2
+  customer_id   INT64,
+  recency_days  INT64,   -- days since last order §0
+  frequency     INT64,   -- number of orders §0
+  monetary      NUMERIC, -- total spend, $ §0
+  future_spend  NUMERIC, -- spend in the next 90 days §1
+  churned       INT64    -- 1 = stopped ordering §1
+);`),
+ steps:[
+  {c:'Three feature columns we know today',say:'recency_days, frequency and monetary are known on the snapshot date. These are the inputs to every model.'},
+  {c:'Two label columns from the future',say:'future_spend is a number (regression label). churned is 0 or 1 (classification label). Clustering uses no label at all.'},
+  {c:'Why two different dates?',say:'Features on 1 January, labels from the 90 days that follow. If a feature looked into the future we would be cheating and the model would look better than it really is.',
+   q:{q:'Why keep features and labels on different dates?',o:['To make the table smaller','So the model learns from the past to predict the future, with no peeking','Because BigQuery requires two timestamps'],a:1,why:'A model that sees outcome information while training scores well on paper and fails in real life. Separating the dates keeps the exercise honest.'}}]},
+
+{act:'Act II · Demo: build the data',t:'Load 1,200 customers',k:'Demo 3 · INSERT',m:1,run:true,
+ lede:'Paste and run this once. It fills the table with 1,200 synthetic customers, each with recency, frequency, spend, and what happened next.',
+ r:'gen',
+ code:code(`INSERT INTO shopsmart_ml.customers_rfm
+  (customer_id, recency_days, frequency, monetary, future_spend, churned)
+WITH features AS (
+  SELECT
+    customer_id,
+    3 + MOD(customer_id * 17, 120) AS recency_days,
+    1 + MOD(customer_id * 13, 25) AS frequency,
+    CAST((1 + MOD(customer_id * 13, 25)) *
+         (25 + MOD(customer_id * 19, 101)) AS NUMERIC) AS monetary
+  FROM UNNEST(GENERATE_ARRAY(1, 1200)) AS customer_id
+),
+outcomes AS (
+  SELECT *,
+    IF(recency_days * 0.8 - frequency * 1.5 +
+       MOD(customer_id * 31, 100) > 85, 1, 0) AS churned
+  FROM features
+)
+SELECT customer_id, recency_days, frequency, monetary,
+  IF(churned = 1, CAST(0 AS NUMERIC),
+    ROUND(GREATEST(CAST(5 AS NUMERIC),
+      monetary * (CAST(0.25 AS NUMERIC) + CAST(0.03 AS NUMERIC) *
+        MOD(customer_id * 7, 15)) +
+      frequency * 6 - recency_days * 2 + MOD(customer_id * 29, 81) - 40), 2)
+  ) AS future_spend,
+  churned
+FROM outcomes;`),
+ steps:[
+  {c:'Run this SQL once',say:'We are running this SQL and it creates 1,200 synthetic customers in the table. The data is repeatable, so everyone gets the same rows. Run it only once, or the rows double. If that happens, rerun the CREATE OR REPLACE TABLE from the previous stage, then this.'},
+  {c:'What you get',say:'One row per customer with the features, the spend in the next 90 days, and the churn flag. Next stage we check it.'}]},
+
+{act:'Act II · Demo: build the data',t:'Always check before you model',k:'Demo 4 · verify',m:3,run:true,
+ lede:'Row count, distinct customers, class balance and a consistency check. Never train on a table you have not looked at.',
+ r:'checks',
+ code:code(`SELECT
+  COUNT(*) AS row_count, §0
+  COUNT(DISTINCT customer_id) AS customers, §0
+  COUNTIF(churned = 1) AS churned_customers, §0
+  COUNTIF(churned = 0) AS returning_customers, §0
+  COUNTIF((churned = 1 AND future_spend != 0) OR §0
+          (churned = 0 AND future_spend <= 0)) AS inconsistent_outcomes §0
+FROM shopsmart_ml.customers_rfm;
+
+SELECT * FROM shopsmart_ml.customers_rfm §2
+ORDER BY customer_id LIMIT 10; §2`),
+ steps:[
+  {c:'Predict first: how many customers churned?',say:'Let the room vote before you reveal. Then run the query.',
+   q:{q:'Out of 1,200 customers, roughly how many are labelled churned = 1?',o:['About 120 (10%)','About 540 (45%)','About 960 (80%)'],a:1,why:'542 churned and 658 returned. That is close to balanced, which is good news: a model has plenty of examples of both outcomes.'}},
+  {c:'All five checks pass',say:'1,200 rows, 1,200 distinct customers, 542 churners, 658 returners and zero inconsistent outcomes.'},
+  {c:'Look at real rows',say:'Churners (highlighted) always have future_spend of 0. Customers 2, 3, 5, 6 and 7 are churners. Notice they also tend to have a long recency.'}]},
+
+{act:'Act II · Demo: build the data',t:'Explore: what separates leavers from stayers?',k:'Demo 5 · explore',m:4,run:true,
+ lede:'A quick profile before modelling shows whether the features carry signal. If leavers look no different from stayers, no model will help.',
+ r:'explore',
+ code:code(`SELECT
+  churned, §1
+  COUNT(*) AS customers, §1
+  ROUND(AVG(recency_days), 1) AS avg_recency_days, §1
+  ROUND(AVG(frequency), 1) AS avg_frequency, §1
+  ROUND(AVG(monetary), 0) AS avg_monetary, §1
+  ROUND(AVG(future_spend), 0) AS avg_future_spend §1
+FROM shopsmart_ml.customers_rfm
+GROUP BY churned §0
+ORDER BY churned; §0`),
+ steps:[
+  {c:'Plot every customer by recency and frequency',say:'Coral dots churned, green dots returned. Churners cluster to the right (long since the last order) and lower (few orders).'},
+  {c:'Averages tell the same story in numbers',say:'Churners wait about twice as long between orders and order less often. That is signal the models can use.'},
+  {c:'So which features should work?',say:'Recency and frequency separate the groups clearly. Monetary overlaps more, so expect it to matter less for churn but more for spend.'}]},
+
+// ===== ACT III : models =====
+{act:'Act III · Demo: three models',t:'Model 1: predict future spend',k:'Regression · train',m:2,run:true,
+ lede:'Question one is a number, so we use linear regression. We hold out every fifth customer so we can test the model on rows it never trained on.',
+ r:'split',
+ code:code(`CREATE OR REPLACE MODEL shopsmart_ml.spend_model §3
+OPTIONS (
+  model_type = 'LINEAR_REG',
+  input_label_cols = ['future_spend'], §0
+  data_split_method = 'CUSTOM', §2
+  data_split_col = 'is_eval' §2
+) AS
+SELECT recency_days, frequency, monetary, future_spend, §0
+  MOD(customer_id, 5) = 0 AS is_eval §1
+FROM shopsmart_ml.customers_rfm;`),
+ steps:[
+  {c:'Features plus one label',say:'The SELECT lists three features and the label future_spend. customer_id is not a feature, it only drives the split.'},
+  {c:'Hold out every fifth customer',say:'MOD(customer_id, 5) = 0 is true for ids 5, 10, 15 and so on. Those rows are reserved to test the model. The rule is deterministic so everyone gets the same split.'},
+  {c:'Tell BigQuery to respect our split',say:'CUSTOM split with is_eval: TRUE rows evaluate, FALSE rows train. 960 train, 240 evaluate.'},
+  {c:'One statement trains the model',say:'When the job finishes, spend_model appears under the dataset in Explorer. CREATE OR REPLACE overwrites any earlier model with the same name.'}]},
+
+{act:'Act III · Demo: three models',t:'Does the spend model work?',k:'Regression · evaluate and predict',m:3,run:true,
+ lede:'Numbers shown come from a BigQuery run of this same SQL. Yours may differ slightly.',
+ r:'regEval',
+ code:code(`SELECT * FROM ML.WEIGHTS(MODEL shopsmart_ml.spend_model); §0
+
+SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.spend_model); §1
+
+SELECT
+  customer_id, §2,3
+  ROUND(predicted_future_spend, 2) AS predicted_spend, §2,3
+  recency_days, frequency, monetary §2,3
+FROM ML.PREDICT(
+  MODEL shopsmart_ml.spend_model, §2,3
+  (SELECT customer_id, recency_days, frequency, monetary §2,3
+   FROM shopsmart_ml.customers_rfm)) §2,3
+ORDER BY customer_id
+LIMIT 20;`),
+ steps:[
+  {c:'Predict first: which feature pushes spend down?',say:'Linear regression learns one weight per feature. Let the room guess before you reveal the weights.',
+   q:{q:'Which feature lowers predicted spend the most per unit?',o:['recency_days (days since last order)','frequency (number of orders)','monetary (total spend)'],a:0,why:'Each extra day since the last order lowers predicted spend by about $4.19. Each order adds about $7.24 and each dollar already spent about $0.30.'}},
+  {c:'Three error numbers from ML.EVALUATE',say:'Mean absolute error about $170: on average we miss by that much. R squared about 0.43: the model explains under half of the variation. A fair baseline and an honest result to discuss.'},
+  {c:'Predicted against actual',say:'Each dot is a held-out customer. Points on the dashed diagonal are perfect. Coral dots at zero are churners: a linear model cannot predict a hard zero (it can even go negative), which is why we build a churn model next.'},
+  {c:'ML.PREDICT scores any rows',say:'We score the first rows here. Remember this table is partly training data, so treat this as a demonstration of the mechanics, not independent proof.'}]},
+
+{act:'Act III · Demo: three models',t:'Model 2: will they churn?',k:'Classification · train',m:2,run:true,
+ lede:'Question two is a yes or no. Four options tell BigQuery what to build, what to predict and which rows to keep for testing.',
+ r:'churnTrain',
+ code:code(`CREATE OR REPLACE MODEL shopsmart_ml.churn_model
+OPTIONS (
+  model_type = 'LOGISTIC_REG', §0,4
+  input_label_cols = ['churned'], §1
+  data_split_method = 'CUSTOM', §2
+  data_split_col = 'is_eval' §3
+) AS
+SELECT recency_days, frequency, monetary, churned, §1
+  MOD(customer_id, 5) = 0 AS is_eval §3
+FROM shopsmart_ml.customers_rfm;
+
+SELECT * FROM ML.WEIGHTS(MODEL shopsmart_ml.churn_model, §5
+  STRUCT(TRUE AS standardize)); §5`),
+ steps:[
+  {c:'model_type: what kind of model to build',say:'LOGISTIC_REG is for a label with categories, here yes or no. The spend model used LINEAR_REG because spend is a number. Change the question and this is the line you change.'},
+  {c:'input_label_cols: the column to predict',say:'churned is the answer the model learns to guess. The other selected columns, recency_days, frequency and monetary, become the features. is_eval is not a feature.'},
+  {c:'data_split_method: who decides the test rows',say:'Some rows must be kept back to test the model. CUSTOM means we decide. Leave it out and BigQuery splits automatically.'},
+  {c:'data_split_col: the column that marks them',say:'A true or false column. TRUE rows are kept for evaluation, FALSE rows train. MOD(customer_id, 5) = 0 marks every fifth customer: 240 to test, 960 to train.'},
+  {c:'The S-curve turns a score into a probability',say:'The model adds weighted features into one score. The sigmoid squashes any score into 0 to 1. Above 0.5 we call it churn, though you can pick a different threshold.'},
+  {c:'What the model learned',say:'Weights on standardised features. A long time since the last order raises churn risk the most. Frequent, high-spending customers are less likely to leave. This matches intuition, which is a good sign.'},
+  {c:'The two groups separate',say:'Held-out customers who churned (coral) get higher probabilities than those who stayed (green). The overlap in the middle is where the model is unsure.'}]},
+
+{act:'Act III · Demo: three models',t:'How good is the churn model?',k:'Classification · evaluate and rank',m:3,run:true,
+ lede:'Evaluate on the 240 held-out customers, then rank everyone by churn probability for the retention team. Numbers come from a BigQuery run.',
+ r:'clfEval',
+ code:code(`SELECT * FROM ML.CONFUSION_MATRIX(MODEL shopsmart_ml.churn_model); §0
+
+SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model); §1
+
+SELECT * FROM ML.ROC_CURVE(MODEL shopsmart_ml.churn_model); §2
+
+SELECT
+  customer_id, §3
+  predicted_churned, §3
+  ROUND(p.prob, 3) AS churn_probability, §3
+  recency_days, frequency, monetary §3
+FROM ML.PREDICT(
+  MODEL shopsmart_ml.churn_model,
+  (SELECT customer_id, recency_days, frequency, monetary
+   FROM shopsmart_ml.customers_rfm)),
+  UNNEST(predicted_churned_probs) AS p
+WHERE p.label = 1 §3
+ORDER BY churn_probability DESC, customer_id
+LIMIT 20;`),
+ steps:[
+  {c:'The confusion matrix',say:'Of 240 held-out customers: about 80 churners caught, 28 missed, 32 loyal customers wrongly flagged, 100 correctly left alone.'},
+  {c:'Predict first: which metric matters for retention?',say:'The retention team wants to reach as many leaving customers as possible.',
+   q:{q:'The team wants to catch as many real churners as possible. Which metric should they watch?',o:['Precision','Recall','Accuracy'],a:1,why:'Recall is the share of real churners we caught: 80 of 108, about 74%. Precision (about 71%) says how many contacted customers were truly at risk, so it drives campaign cost.'}},
+  {c:'The ROC curve and AUC',say:'AUC of about 0.84 means that if you pick one churner and one loyal customer at random, the model ranks the churner higher 84% of the time.'},
+  {c:'Turn probabilities into a call list',say:'ML.PREDICT returns a probability per class. UNNEST picks the churn class and ORDER BY gives the Monday list. Caveat: the table includes rows used in development.'}]},
+
+{act:'Act III · Demo: three models',t:'Model 3: find the groups',k:'Clustering · train',m:2,run:true,
+ lede:'Question three has no label. K-means finds three groups that look alike on recency, frequency and monetary. Cluster numbers are arbitrary, so we name the groups after profiling them.',
+ r:'cluster',
+ code:code(`CREATE OR REPLACE MODEL shopsmart_ml.customer_segments
+OPTIONS (
+  model_type = 'KMEANS',
+  num_clusters = 3, §1
+  kmeans_init_method = 'KMEANS++', §1
+  standardize_features = TRUE §1
+) AS
+SELECT recency_days, frequency, monetary §0
+FROM shopsmart_ml.customers_rfm;
+
+SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.customer_segments); §2`),
+ steps:[
+  {c:'Raw customers, no labels',say:'Each dot is one of the 1,200 customers placed by recency and frequency. Nobody told us the groups. The training query selects features only.'},
+  {c:'Ask for three groups',say:'num_clusters = 3 and standardize_features = TRUE so no single unit, like dollars, dominates the distance.'},
+  {c:'Check the quality metric',say:'ML.EVALUATE reports the Davies-Bouldin index; lower is better. We got about 1.08. Treat it as a guide, not a verdict.'}]},
+
+{act:'Act III · Demo: three models',t:'Read the segments',k:'Clustering · profile',m:2,run:true,off:3,
+ lede:'A cluster id means nothing until you profile it. Average the original features per group, then join the churn flag afterwards to see which group is at risk.',
+ r:'cluster',
+ code:code(`SELECT
+  centroid_id,
+  COUNT(*) AS customers, §0
+  ROUND(AVG(recency_days), 1) AS avg_recency_days, §0
+  ROUND(AVG(frequency), 1) AS avg_frequency, §0
+  ROUND(AVG(monetary), 2) AS avg_monetary, §0
+  ROUND(AVG(churned), 3) AS churn_rate §1
+FROM ML.PREDICT(
+  MODEL shopsmart_ml.customer_segments,
+  (SELECT customer_id, recency_days, frequency, monetary, churned
+   FROM shopsmart_ml.customers_rfm))
+GROUP BY centroid_id
+ORDER BY centroid_id;`),
+ steps:[
+  {c:'Profile each group in original units',say:'Averages per centroid tell you who these people are. Your centroid numbers may be ordered differently from ours. Name the groups from the profile, not the id.'},
+  {c:'The risky group appears without using the label',say:'Joining churn afterwards: the fading group churns about 76% of the time against 23% and 36% for the others. Clustering found a risk group without ever seeing the label. Each group gets its own play.'}]},
+
+// ===== ACT IV =====
+{act:'Act IV · Put it to work',t:'One customer, three answers',k:'Combine the models',m:3,run:true,
+ lede:'Move the sliders. The same three features feed all three models, so one customer gets a spend forecast, a churn risk and a segment.',
+ r:'card',
+ code:code(`-- spend
+SELECT * FROM ML.PREDICT(MODEL shopsmart_ml.spend_model, §0,1,2
+  (SELECT 20 AS recency_days, 14 AS frequency, 616 AS monetary));
+
+-- churn risk
+SELECT * FROM ML.PREDICT(MODEL shopsmart_ml.churn_model, §0,1,2
+  (SELECT 20 AS recency_days, 14 AS frequency, 616 AS monetary));
+
+-- segment
+SELECT * FROM ML.PREDICT(MODEL shopsmart_ml.customer_segments, §0,1,2
+  (SELECT 20 AS recency_days, 14 AS frequency, 616 AS monetary));`),
+ steps:[
+  {c:'A healthy customer (customer 1)',preset:[20,14,616],say:'Ordered 20 days ago, 14 orders, $616. Low risk, healthy predicted spend.'},
+  {c:'A customer slipping away',preset:[110,2,150],say:'110 days quiet and only two orders. High churn risk, the segment says fading, and the spend model even returns a negative number, which the scorecard will floor at zero. This is who the retention team calls first.'},
+  {c:'Try your own customer',preset:[60,10,800],say:'Let the audience suggest values. The models are simple and trained on synthetic data, so treat outputs as illustrations.'}]},
+
+{act:'Act IV · Put it to work',t:'Build one scorecard table',k:'Join all three models',m:2,run:true,
+ lede:'Instead of one customer at a time, score all 1,200 in a single query and save the result as a table that dashboards and campaign tools can read.',
+ r:'score',
+ code:code(`CREATE OR REPLACE TABLE shopsmart_ml.customer_scorecard AS
+WITH spend AS ( §0
+  SELECT customer_id, predicted_future_spend §0
+  FROM ML.PREDICT(MODEL shopsmart_ml.spend_model, §0
+    (SELECT customer_id, recency_days, frequency, monetary FROM shopsmart_ml.customers_rfm)) §0
+),
+churn AS ( §0
+  SELECT customer_id, §0
+    (SELECT p.prob FROM UNNEST(predicted_churned_probs) AS p §0
+     WHERE p.label = 1) AS churn_prob §0
+  FROM ML.PREDICT(MODEL shopsmart_ml.churn_model, §0
+    (SELECT customer_id, recency_days, frequency, monetary FROM shopsmart_ml.customers_rfm)) §0
+),
+seg AS ( §0
+  SELECT customer_id, centroid_id §0
+  FROM ML.PREDICT(MODEL shopsmart_ml.customer_segments, §0
+    (SELECT customer_id, recency_days, frequency, monetary FROM shopsmart_ml.customers_rfm)) §0
+)
+SELECT r.customer_id, r.recency_days, r.frequency, r.monetary, §1
+  GREATEST(spend.predicted_future_spend, 0) AS predicted_spend, §1
+  churn.churn_prob, seg.centroid_id AS segment §1
+FROM shopsmart_ml.customers_rfm AS r §1
+JOIN spend USING (customer_id) §1
+JOIN churn USING (customer_id) §1
+JOIN seg USING (customer_id); §1
+
+SELECT * FROM shopsmart_ml.customer_scorecard ORDER BY customer_id LIMIT 10; §2`),
+ steps:[
+  {c:'Three predictions, one per model',say:'Each CTE calls one model on the same input rows. Note the UNNEST that pulls the churn probability out of the predicted_churned_probs array.'},
+  {c:'Join them on customer_id',say:'A single join gives each customer a spend forecast, a churn probability and a segment. GREATEST(...,0) stops the linear model predicting negative spend.'},
+  {c:'The scorecard is just a table',say:'Anyone can query it: BI dashboards, campaign tools, other SQL. No model knowledge needed to use it.'}]},
+
+{act:'Act IV · Put it to work',t:'Who should we call first?',k:'Use case · retention list',m:3,run:true,
+ lede:'High churn risk alone is not enough. A risky customer who rarely spends is less urgent than a risky big spender. Rank by value at risk.',
+ r:'prio',
+ code:code(`-- value at risk = lifetime spend x churn probability §0
+SELECT
+  customer_id,
+  segment, §1
+  ROUND(churn_prob, 3) AS churn_prob, §1
+  monetary, §0
+  ROUND(monetary * churn_prob, 0) AS value_at_risk §0
+FROM shopsmart_ml.customer_scorecard
+WHERE churn_prob > 0.6 §1
+ORDER BY value_at_risk DESC §1
+LIMIT 10;
+
+-- How big is the problem per segment?
+SELECT segment, §2
+  COUNTIF(churn_prob > 0.6) AS high_risk_customers, §2
+  ROUND(SUM(monetary * churn_prob), 0) AS value_at_risk §2
+FROM shopsmart_ml.customer_scorecard
+GROUP BY segment ORDER BY segment; §2`),
+ steps:[
+  {c:'Define value at risk',say:'Lifetime spend times churn probability. A simple, explainable score the business can argue with and improve. Customers 6 and 7 both have a high risk, but customer 7 spent $969 and customer 6 only $152: that is a different call.'},
+  {c:'Rank the top ten',say:'This is the Monday call list. The bars show value at risk, the label shows the churn probability.'},
+  {c:'Zoom out to the segments',say:'Count high-risk customers and total value at risk per segment. Your segment ids may be ordered differently; read them via the profile from stage 15. Notice the fading group has the most high-risk customers, but the high-value group has the most money at risk. That is the budget discussion.'}]},
+
+{act:'Act IV · Put it to work',t:'From demo to a routine',k:'Production',m:2,run:true,
+ lede:'Models only help if they keep running. Each part of the loop is a SQL statement you can schedule in BigQuery.',
+ r:'graph',h:440,
+ nodes:[N('s',305,20,150,80,'Schedule','scheduled query','butter',0),N('r',590,130,150,80,'Retrain','CREATE OR REPLACE','coral',1,1),N('g',450,320,160,80,'Quality gate','ML.EVALUATE','lilac',2),N('sc',150,320,160,80,'Score customers','ML.PREDICT','moss',3),N('mo',20,130,150,80,'Review','new data, new labels','plum',4),
+  N('cl',300,205,170,70,'Clean up','delete the dataset','ghost',5)],
+ edges:[E('s','r','monthly',1),E('r','g','',2),E('g','sc','pass',3),E('sc','mo','',4),E('mo','s','repeat',4)],
+ code:code(`-- 1. Retrain into a candidate model (schedule this) §0,1
+CREATE OR REPLACE MODEL shopsmart_ml.churn_model_candidate §1
+OPTIONS (model_type = 'LOGISTIC_REG', input_label_cols = ['churned'], §1
+         data_split_method = 'CUSTOM', data_split_col = 'is_eval') AS §1
+SELECT recency_days, frequency, monetary, churned, §1
+  MOD(customer_id, 5) = 0 AS is_eval §1
+FROM shopsmart_ml.customers_rfm; §1
+
+-- 2. Quality gate: promote to churn_model only if this passes §2
+SELECT roc_auc, roc_auc > 0.8 AS passes §2
+FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model_candidate); §2`),
+ steps:[
+  {c:'A schedule starts the loop',say:'Scheduled queries, Dataform or Airflow can run the same SQL you ran in the console.'},
+  {c:'Retrain with fresh snapshots',say:'Retraining is the same statement. Use a new snapshot date and its 90-day outcomes.'},
+  {c:'Gate on evaluation',say:'Train a candidate first. Only if it beats the threshold you agreed, for example roc_auc above 0.8, rerun the training statement with the live name churn_model.'},
+  {c:'Score and persist',say:'Rebuild the scorecard table from stage 17 so dashboards and campaigns always read the latest scores.'},
+  {c:'Review, repeat, and clean up when done',say:'Check results against what really happened and repeat. For this demo the last step is cleanup, covered next.'}]},
+
+{act:'Act IV · Put it to work',t:'Recap, caveats and cleanup',k:'Wrap-up',m:2,run:true,noall:true,
+ lede:'Three models, one table, one scorecard. All in SQL. Here is what to remember and what to do next.',
+ r:'recap',
+ code:code(`-- CLEAN UP when you are finished. This deletes EVERYTHING in the dataset. §3
+-- Only run it on a dedicated demo dataset, never a shared one. §3
+DROP SCHEMA IF EXISTS shopsmart_ml CASCADE; §3`),
+ steps:[
+  {c:'What we built',say:'A spend model, a churn model, a segmentation, and a scorecard that joins them. The same four-step loop each time.'},
+  {c:'What to be honest about',say:'The data is synthetic, and we scored rows used during development. A real project needs a proper time-based holdout and monitoring. Training can incur cost, so check BigQuery and BigQuery ML pricing.'},
+  {c:'Where to go next',say:'Time-series forecasting with ARIMA_PLUS, boosted trees and hyperparameter tuning, TRANSFORM for feature prep inside the model, and Gemini via remote models for text.'},
+  {c:'Clean up the dataset',say:'Verify the project and that shopsmart_ml is your dedicated demo dataset. DROP SCHEMA ... CASCADE removes all tables and models in it.'}]}
+];
+
+// ---------- charts BigQuery Studio draws for you (no extra SQL) ----------
+// VIZ[stage number][step index] = [where to click, what to point at]
+const EVAL='Explorer → churn_model → Evaluation tab';
+const SEGBAR=['Run the profile query → Chart tab → Bar · X centroid_id · Y churn_rate','One bar towers over the other two: that is the group to worry about.'];
+const VIZ={
+  11:{0:['Run ML.WEIGHTS → Chart tab → Bar · X processed_input · Y weight','The intercept dwarfs the other bars. The churn weights chart better.']},
+  12:{5:['Run ML.WEIGHTS → Chart tab → Bar · X processed_input · Y weight','Bars above zero push towards churn, bars below protect.']},
+  13:{0:[EVAL,'BigQuery draws the confusion matrix for you.'],
+      1:[EVAL,'Drag the threshold slider and watch precision and recall trade off.'],
+      2:[EVAL,'ROC and precision-recall curves, ready made. Or chart ML.ROC_CURVE: Line · X false_positive_rate · Y recall.']},
+  14:{2:['Explorer → customer_segments → Evaluation tab','Compare the three groups feature by feature.']},
+  15:{0:SEGBAR,1:SEGBAR},
+  18:{2:['Run the by-segment query → Chart tab → Bar · X segment · Y value_at_risk','Compare it with the head count: most risky people and most money are different groups.']}
+};
+function drawViz(){const v=(VIZ[si+1]||{})[sp],box=$('viz');box.hidden=!v;
+  box.innerHTML=v?`<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="15" width="6" height="12" rx="2" fill="#4f8260"/><rect x="12" y="4" width="6" height="23" rx="2" fill="#ec6a4c"/><rect x="21" y="10" width="6" height="17" rx="2" fill="#6a3b7d"/></svg><div><h6>See it as a chart in BigQuery</h6><div class="path">${v[0]}</div><p>${v[1]}</p></div>`:''}
+
+// ---------- highlighter ----------
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const KW='CREATE|SCHEMA|IF NOT EXISTS|IF EXISTS|OR|REPLACE|MODEL|OPTIONS|AS|SELECT|FROM|WHERE|WITH|TABLE|INSERT INTO|UNNEST|DISTINCT|AND|LIMIT|ORDER BY|GROUP BY|JOIN|USING|INT64|NUMERIC|STRUCT|DROP|CASCADE|IF|TRUE|FALSE|CAST|STRING|SELECT \\*';
+const RX=new RegExp("(--.*|^#.*)|('[^']*')|(`[^`]*`)|\\b(ML\\.[A-Z_]+|COUNTIF|COUNT|MOD|GENERATE_ARRAY|AVG|SUM|ROUND|GREATEST)\\b|\\b("+KW+")\\b|(\\b\\d+(?:\\.\\d+)?\\b)",'g');
+function hl(line){return esc(line).replace(RX,(m,c,s,i,f,k,n)=>c?'<span class="c">'+c+'</span>':s?'<span class="s">'+s+'</span>':i?'<span class="i">'+i+'</span>':f?'<span class="f">'+f+'</span>':k?'<span class="k">'+k+'</span>':'<span class="d">'+n+'</span>');}
+
+// ---------- shared data ----------
+const X={"d":[[20,14,616,0,316.36,0],[37,2,126,1,0,0],[54,15,1230,1,0,1],[71,3,303,0,64.92,2],[88,16,1920,1,0,1],[105,4,152,1,0,2],[122,17,969,1,0,2],[19,5,380,0,242.4,0],[36,18,1710,0,595.4,1],[53,6,684,0,313.2,0],[70,19,608,0,198.48,1],[87,7,357,1,0,2],[104,20,1400,0,317.0,1],[121,8,712,1,0,2],[18,21,2268,0,647.0,1],[35,9,234,1,0,0],[52,22,990,0,658.3,1],[69,10,640,1,0,2],[86,23,1909,1,0,1],[103,11,1122,1,0,2],[120,24,2904,1,0,1],[17,12,468,0,242.16,0],[34,25,1450,0,902.0,1],[51,13,1001,0,324.34,0],[68,1,96,1,0,2],[85,14,1610,0,398.1,1],[102,2,66,1,0,2],[119,15,780,1,0,2],[16,3,213,1,0,0],[33,16,1440,0,410.0,1],[50,4,436,1,0,0],[67,17,459,1,0,2],[84,5,230,0,5.0,2],[101,18,1170,1,0,1],[118,6,504,1,0,2],[15,19,1957,0,1309.77,1],[32,7,854,0,273.98,0],[49,20,800,1,0,1],[66,8,472,0,114.48,2],[83,21,1638,0,846.9,1],[100,9,873,1,0,2],[117,22,2552,0,1188.04,1],[14,10,340,0,119.2,0],[31,23,1219,0,694.31,1],[48,11,792,1,0,0],[65,24,2184,0,1016.64,1],[82,12,1320,1,0,2],[99,25,700,1,0,1],[116,13,611,1,0,2],[13,1,66,0,39.4,0],[30,14,1190,0,730.9,0],[47,2,208,0,5.0,0],[64,15,1845,0,1071.1,1],[81,3,123,1,0,2],[98,16,960,0,444.0,2],[115,4,316,1,0,2],[12,17,1666,0,937.32,1],[29,5,585,1,0,0],[46,18,630,0,294.7,0],[63,6,324,1,0,2],[80,19,1387,1,0,1],[97,7,644,1,0,2],[114,20,2220,1,0,1],[11,8,232,0,208.48,0],[28,21,1008,0,455.2,1],[45,9,603,0,342.83,0],[62,22,1892,1,0,1],[79,10,1050,0,499.0,2],[96,23,2852,0,932.68,1],[113,11,462,1,0,2],[10,24,1464,0,571.84,1],[27,12,960,0,540.2,0],[44,25,2475,0,726.0,1],[61,13,1534,1,0,1],[78,1,36,1,0,2],[95,14,770,1,0,2],[112,2,148,1,0,2],[9,15,1395,0,706.85,0],[26,3,336,0,164.04,0],[43,16,480,1,0,0],[60,4,196,0,5.0,2],[77,17,1156,0,364.72,1],[94,5,435,1,0,2],[111,18,1908,0,500.72,1],[8,6,750,0,427.5,0],[25,19,817,0,341.27,0],[42,7,434,1,0,0],[59,20,1620,0,456.6,1],[76,8,800,1,0,2],[93,21,2499,1,0,1],[110,9,333,1,0,2],[7,22,1232,0,979.44,1],[24,10,750,1,0,0],[41,23,2162,0,1452.68,1],[58,11,1243,0,408.2,0],[75,24,744,1,0,1],[92,12,600,0,129.0,2],[109,25,1725,1,0,1],[6,13,1144,0,450.96,0],[23,1,107,0,43.85,0],[40,14,350,0,85.5,0],[57,2,88,1,0,2],[74,15,945,1,0,2],[91,3,246,1,0,2],[108,16,1616,1,0,1],[5,4,480,0,271.8,0],[22,17,646,0,475.82,0],[39,5,285,0,88.55,0],[56,18,1368,1,0,1],[73,6,570,0,109.0,2],[90,19,2166,0,1275.26,1],[107,7,224,1,0,2],[4,20,1020,0,700.6,0],[21,8,560,0,222.4,0],[38,21,1869,0,1051.95,1],[55,9,972,1,0,0],[72,22,572,0,317.44,1],[89,10,450,1,0,2],[106,23,1472,1,0,1],[3,11,913,0,326.25,0],[20,24,2448,0,1216.08,1],[37,12,1452,1,0,0],[54,25,975,0,424.25,1],[71,13,754,0,410.56,2],[88,1,77,1,0,2],[105,14,1344,0,662.84,1],[122,2,230,1,0,2],[19,15,495,0,366.1,0],[36,3,156,1,0,0],[53,16,1136,0,618.8,1],[70,4,360,1,0,2],[87,17,1853,1,0,1],[104,5,135,1,0,2],[121,18,828,1,0,2],[18,6,390,1,0,0],[35,19,1596,0,794.16,1],[52,7,721,0,385.07,0],[69,20,2440,1,0,1],[86,8,320,0,102.8,2],[103,21,1239,1,0,1],[120,9,702,1,0,2],[17,22,2134,0,915.58,1],[34,10,1160,0,640.8,0],[51,23,782,0,306.88,1],[68,11,583,1,0,2],[85,24,1728,0,491.68,1],[102,12,1092,1,0,2],[119,25,2750,1,0,1],[16,13,364,0,212.36,0],[33,1,47,0,5.0,0],[50,14,924,1,0,0],[67,2,170,0,5.0,2],[84,15,1560,1,0,1],[101,3,369,1,0,2],[118,16,656,0,122.4,2],[15,4,240,0,169.4,0],[32,17,1343,0,511.91,1],[49,5,490,1,0,0],[66,18,2106,0,727.04,1],[83,6,210,1,0,2],[100,19,1026,1,0,1],[117,7,511,1,0,2],[14,20,1840,0,596.2,1],[31,8,888,1,0,0],[48,21,609,0,148.25,0],[65,9,432,0,117.72,2],[82,22,1474,1,0,1],[99,10,860,0,203.8,2],[116,23,2415,1,0,1],[13,11,1364,0,615.6,0],[30,24,1008,0,676.88,1],[47,12,732,0,255.84,0],[64,25,2000,0,1218.0,1],[81,13,1287,1,0,1],[98,1,118,1,0,2],[115,14,504,1,0,2],[12,2,110,1,0,0],[29,15,1110,0,361.8,0],[46,3,279,0,29.71,0],[63,16,1792,1,0,1],[80,4,120,0,5.0,2],[97,17,833,1,0,2],[114,5,340,1,0,2],[11,18,1566,0,1119.24,1],[28,6,636,0,213.4,0],[45,19,2375,0,1480.75,1],[62,7,301,1,0,2],[79,20,1240,0,666.2,1],[96,8,648,1,0,2],[113,21,2100,1,0,1],[10,9,1071,0,357.01,0],[27,22,814,0,521.28,0],[44,10,560,1,0,0],[61,23,1725,0,858.25,1],[78,11,1034,1,0,2],[95,24,2712,1,0,1],[112,12,372,0,100.24,2],[9,25,1250,0,701.5,1],[26,13,897,0,580.08,0],[43,1,88,0,5.0,0],[60,14,1498,0,915.78,1],[77,2,50,1,0,2],[94,15,660,1,0,2],[111,3,189,1,0,2],[8,16,1312,0,793.6,0],[25,4,404,1,0,0],[42,17,2040,0,1047.8,1],[59,5,190,1,0,2],[76,18,1026,1,0,1],[93,6,456,0,5.0,2],[110,19,1805,1,0,1],[7,7,798,0,595.66,0],[24,20,640,0,328.2,0],[41,8,408,0,237.12,0],[58,21,1470,0,637.0,1],[75,9,801,1,0,2],[92,22,2376,0,843.12,1],[109,10,260,1,0,2],[6,23,1035,0,470.9,0],[23,11,704,0,429.2,0],[40,24,1992,0,651.52,1],[57,12,1224,1,0,0],[74,25,3025,0,877.0,1],[91,13,507,1,0,2],[108,1,58,1,0,2],[5,14,1078,0,603.88,0],[22,2,192,0,78.64,0],[39,15,1725,0,764.75,1],[56,3,99,1,0,2],[73,16,832,0,270.8,2],[90,4,284,1,0,2],[107,17,1530,1,0,1],[4,5,545,0,332.1,0],[21,18,486,0,254.24,0],[38,6,276,1,0,0],[55,19,1235,0,386.85,1],[72,7,588,1,0,2],[89,20,2060,1,0,1],[106,8,976,0,320.24,2],[3,21,840,0,365.0,0],[20,9,531,0,241.26,0],[37,22,1716,0,1219.72,1],[54,10,970,0,329.1,0],[71,23,2668,1,0,1],[88,11,374,1,0,2],[105,24,1272,0,675.92,1],[122,12,864,1,0,2],[19,25,2275,0,1455.5,1],[36,13,1430,0,464.2,0],[53,1,28,1,0,2],[70,14,658,1,0,2],[87,2,132,0,5.0,2],[104,15,1275,1,0,1],[121,3,312,1,0,2],[18,16,1968,0,536.0,1],[35,4,164,0,42.44,0],[52,17,1020,0,642.4,1],[69,5,395,1,0,2],[86,18,1764,0,1083.96,1],[103,6,702,1,0,2],[120,19,665,1,0,2],[17,7,378,0,172.86,0],[34,20,1460,0,871.8,1],[51,8,736,1,0,0],[68,21,2331,0,1303.05,1],[85,9,261,1,0,2],[102,22,1056,1,0,1],[119,10,670,1,0,2],[16,23,1978,0,1060.22,1],[33,11,1155,0,302.75,0],[50,24,2976,0,1374.96,1],[67,12,504,0,266.68,2],[84,25,1525,1,0,1],[101,13,1040,1,0,2],[118,1,99,1,0,2],[15,14,1652,0,1087.72,0],[32,2,72,1,0,0],[49,15,825,0,473.5,0],[66,3,222,1,0,2],[83,16,1488,1,0,1],[100,4,448,0,5.0,2],[117,17,510,1,0,2],[14,5,245,0,56.6,0],[31,18,1224,0,660.76,1],[48,6,522,0,33.5,0],[65,19,2014,1,0,1],[82,7,875,1,0,2],[99,20,860,0,260.8,1],[116,8,496,1,0,2],[13,21,1701,0,807.4,1],[30,9,900,0,518.0,0],[47,22,2618,0,1010.66,1],[64,10,370,1,0,2],[81,23,1288,0,394.92,1],[98,11,825,1,0,2],[115,24,2256,1,0,1],[12,12,1356,0,740.12,0],[29,25,775,0,325.0,1],[46,13,650,1,0,0],[63,1,69,0,5.0,2],[80,14,1232,0,512.72,1],[97,2,214,1,0,2],[114,15,375,1,0,2],[11,3,132,0,108.48,0],[28,16,1008,0,419.2,0],[45,4,328,1,0,0],[62,17,1717,0,647.29,1],[79,5,600,1,0,2],[96,18,684,1,0,2],[113,6,342,1,0,2],[10,19,1444,0,529.64,1],[27,7,665,0,350.8,0],[44,20,2280,0,635.4,1],[61,8,256,0,45.44,2],[78,21,1071,1,0,1],[95,9,630,1,0,2],[112,22,1958,0,1219.86,1],[9,10,1080,0,535.4,0],[26,23,598,0,445.72,0],[43,11,495,0,184.0,0],[60,24,1536,0,995.96,1],[77,12,996,1,0,2],[94,25,2550,0,1453.0,1],[111,13,1573,1,0,1],[8,1,39,0,5.0,0],[25,14,812,0,303.72,0],[42,2,154,0,5.0,0],[59,15,1440,1,0,1],[76,3,345,1,0,2],[93,16,528,0,14.0,2],[110,4,208,1,0,2],[7,17,1207,0,926.69,0],[24,5,450,0,153.5,0],[41,18,1962,0,1288.68,1],[58,6,162,1,0,2],[75,19,874,0,481.14,1],[92,7,455,1,0,2],[109,20,1680,1,0,1],[6,8,824,0,306.16,0],[23,21,2562,0,1508.1,1],[40,9,360,1,0,0],[57,22,1298,0,688.96,1],[74,10,780,0,155.4,2],[91,23,2231,1,0,1],[108,11,1276,1,0,2],[5,24,816,0,540.36,0],[22,12,636,0,433.12,0],[39,25,1800,0,854.0,1],[56,13,1183,0,760.12,0],[73,1,110,1,0,2],[90,14,392,1,0,2],[107,2,94,1,0,2],[4,15,990,0,647.2,0],[21,3,255,1,0,0],[38,16,1664,0,903.2,1],[55,4,492,0,63.52,2],[72,17,697,1,0,2],[89,5,300,1,0,2],[106,18,1422,1,0,1],[3,6,588,0,209.0,0],[20,19,2223,0,1076.58,1],[37,7,245,0,141.15,0],[54,20,1080,0,514.4,1],[71,8,584,1,0,2],[88,21,1932,0,737.8,1],[105,9,999,1,0,2],[122,22,638,1,0,2],[19,10,480,0,321.4,0],[36,23,1541,0,558.94,1],[53,11,946,1,0,0],[70,24,2520,0,812.2,1],[87,12,1488,0,646.76,1],[104,25,1050,1,0,1],[121,13,793,1,0,2],[18,1,80,0,5.0,0],[35,14,1386,0,661.56,0],[52,2,236,1,0,2],[69,15,540,0,171.2,2],[86,3,165,1,0,2],[103,16,1184,1,0,1],[120,4,372,1,0,2],[17,17,1904,0,794.48,1],[34,5,150,1,0,0],[51,18,882,0,304.88,0],[68,6,408,0,152.4,2],[85,19,1653,1,0,1],[102,7,742,1,0,2],[119,20,2500,1,0,1],[16,8,344,0,166.56,0],[33,21,1302,0,396.5,1],[50,9,729,0,329.34,0],[67,22,2200,0,1460.0,1],[84,10,1190,1,0,2],[101,23,851,0,445.64,1],[118,11,616,1,0,2],[15,24,1800,0,1235.0,1],[32,12,1128,0,396.36,0],[49,25,2825,0,1690.5,1],[66,13,403,1,0,2],[83,1,50,0,5.0,2],[100,14,966,1,0,2],[117,2,176,1,0,2],[14,15,1605,0,494.4,0],[31,3,75,0,5.0,0],[48,16,704,0,136.0,0],[65,4,252,1,0,2],[82,17,1394,0,889.98,1],[99,5,505,1,0,2],[116,18,2160,1,0,1],[13,6,228,0,125.2,0],[30,19,1083,0,686.63,0],[47,7,532,1,0,0],[64,20,1900,0,1124.0,1],[81,8,912,1,0,2],[98,21,672,1,0,1],[115,9,459,1,0,2],[12,22,1540,0,892.8,1],[29,10,890,0,264.2,0],[46,23,2484,1,0,1],[63,11,286,0,5.0,2],[80,24,1080,0,499.8,1],[97,12,768,1,0,2],[114,25,2075,0,810.25,1],[11,13,1326,0,929.64,0],[28,1,121,1,0,0],[45,14,546,0,329.06,0],[62,2,116,0,5.0,2],[79,15,1155,1,0,1],[96,3,288,1,0,2],[113,16,1840,1,0,1],[10,4,132,0,29.92,0],[27,17,884,1,0,0],[44,5,355,0,5.0,0],[61,18,1620,0,770.8,1],[78,6,654,1,0,2],[95,19,513,0,127.98,2],[112,7,322,1,0,2],[9,20,1300,0,687.0,0],[26,8,672,0,400.08,0],[43,21,2163,0,908.2,1],[60,9,1098,1,0,0],[77,22,880,0,283.6,1],[94,10,590,1,0,2],[111,23,1794,1,0,1],[8,11,1067,0,622.85,0],[25,24,2784,0,972.04,1],[42,12,408,0,163.16,0],[59,25,1325,1,0,1],[76,13,936,0,405.64,2],[93,1,91,1,0,2],[110,14,1540,1,0,1],[7,2,56,0,62.52,0],[24,15,705,0,320.15,0],[41,3,198,1,0,0],[58,16,1360,0,557.0,1],[75,4,416,1,0,2],[92,17,2091,1,0,1],[109,5,205,1,0,2],[6,18,1080,0,450.2,0],[23,6,474,0,266.7,0],[40,19,1862,1,0,1],[57,7,819,0,346.88,0],[74,20,700,0,190.0,1],[91,8,432,1,0,2],[108,21,1533,0,292.25,1],[5,9,828,0,452.88,0],[22,22,2442,0,1700.14,1],[39,10,290,0,111.7,0],[56,23,1104,0,766.56,1],[73,11,737,1,0,2],[90,24,2064,0,1234.04,1],[107,12,1260,1,0,2],[4,25,3100,0,1928.0,1],[21,13,546,1,0,0],[38,1,61,0,5.0,0],[55,14,1120,0,315.2,0],[72,2,198,1,0,2],[89,15,1770,0,378.6,1],[106,3,108,1,0,2],[3,16,880,0,339.0,0],[20,4,296,0,97.16,0],[37,17,1581,0,1093.27,1],[54,5,560,1,0,0],[71,18,540,0,294.6,2],[88,6,294,1,0,2],[105,19,1292,1,0,1],[122,7,609,1,0,2],[19,20,2120,0,1329.6,1],[36,8,1000,0,282.0,0],[53,21,903,1,0,1],[70,9,558,0,110.98,2],[87,22,1782,1,0,1],[104,10,1000,1,0,2],[121,23,2737,0,1267.13,1],[18,11,407,0,109.75,0],[35,24,1344,0,699.24,1],[52,12,900,0,607.0,0],[69,25,2350,0,1006.5,1],[86,13,1469,1,0,1],[103,1,31,0,5.0,2],[120,14,700,1,0,2],[17,2,138,0,48.06,0],[34,15,1320,1,0,0],[51,3,321,0,21.14,0],[68,16,400,1,0,2],[85,4,176,1,0,2],[102,17,1071,0,456.92,1],[119,5,410,1,0,2],[16,18,1818,0,945.82,1],[33,6,720,0,158.0,0],[50,19,722,0,383.12,0],[67,7,399,1,0,2],[84,20,1520,0,619.6,1],[101,8,760,1,0,2],[118,21,2394,1,0,1],[15,9,288,1,0,0],[32,22,1122,0,451.14,1],[49,10,700,0,365.0,0],[66,23,2047,1,0,1],[83,11,1188,0,527.4,2],[100,24,624,1,0,1],[117,12,540,1,0,2],[14,25,1600,0,550.0,1],[31,13,1079,0,553.71,0],[48,1,102,1,0,0],[65,14,1694,0,719.24,1],[82,2,78,1,0,2],[99,15,870,1,0,2],[116,3,231,1,0,2],[13,16,1536,0,705.4,0],[30,4,460,0,213.6,0],[47,17,561,1,0,0],[64,5,260,0,79.8,2],[81,18,1278,1,0,1],[98,6,540,1,0,2],[115,19,2071,0,559.01,1],[12,7,189,0,97.28,0],[29,20,920,0,329.6,0],[46,8,520,0,249.8,0],[63,21,1764,0,428.0,1],[80,9,927,1,0,2],[97,22,2684,0,1700.28,1],[114,10,400,1,0,2],[11,23,1357,0,1006.48,1],[28,11,858,1,0,0],[45,24,2328,0,1473.08,1],[62,12,1392,1,0,1],[79,25,850,1,0,1],[96,13,689,0,125.26,2],[113,1,72,1,0,2],[10,14,1274,0,440.94,0],[27,2,220,0,83.4,0],[44,15,420,0,159.6,0],[61,3,141,1,0,2],[78,16,1056,0,221.0,1],[95,4,340,1,0,2],[112,17,1768,1,0,1],[9,5,615,1,0,0],[26,18,738,0,499.32,0],[43,6,360,1,0,0],[60,19,1501,1,0,1],[77,7,686,0,118.82,2],[94,20,2340,1,0,1],[111,8,280,1,0,2],[8,21,1134,0,716.7,0],[25,9,657,0,219.67,0],[42,22,2024,0,1060.48,1],[59,10,1110,0,241.8,0],[76,23,667,0,330.83,1],[93,11,528,1,0,2],[110,24,1608,0,658.68,1],[7,12,1032,0,773.44,0],[24,25,2625,0,1202.75,1],[41,13,1612,1,0,1],[58,1,42,0,5.0,2],[75,14,854,1,0,2],[92,2,160,1,0,2],[109,15,1485,0,769.3,1],[6,3,354,0,110.36,0],[23,16,576,0,379.8,0],[40,4,220,0,5.0,0],[57,17,1258,0,632.16,1],[74,5,465,1,0,2],[91,18,2016,0,880.84,1],[108,6,180,1,0,2],[5,19,931,0,557.26,0],[22,7,476,1,0,0],[39,20,1740,0,792.2,1],[56,8,848,1,0,0],[73,21,2625,1,0,1],[90,9,387,0,118.07,2],[107,22,1364,1,0,1],[4,10,810,0,506.8,0],[21,23,2300,0,892.0,1],[38,11,1309,0,671.95,0],[55,24,888,0,300.28,1],[72,12,672,0,297.44,2],[89,25,1875,0,465.0,1],[106,13,1222,1,0,2],[3,1,113,0,54.25,0],[20,14,434,0,217.64,0],[37,2,100,1,0,0],[54,15,1035,1,0,0],[71,3,264,0,24.96,2],[88,16,1712,1,0,1],[105,4,100,1,0,2],[122,17,748,1,0,2],[19,5,315,0,189.7,0],[36,18,1476,0,500.84,1],[53,6,606,0,255.3,0],[70,19,2280,0,701.8,1],[87,7,266,1,0,2],[104,20,1140,0,229.2,1],[121,8,608,1,0,2],[18,21,1995,0,563.75,1],[35,9,1026,1,0,0],[52,22,704,0,532.68,1],[69,10,510,1,0,2],[86,23,1610,1,0,1],[103,11,979,1,0,2],[120,24,2592,1,0,1],[17,12,312,0,169.44,0],[34,25,1125,0,698.5,1],[51,13,832,0,251.88,0],[68,1,83,1,0,2],[85,14,1428,0,326.68,1],[102,2,242,1,0,2],[119,15,585,1,0,2],[16,3,174,1,0,0],[33,16,1232,0,343.0,0],[50,4,384,1,0,0],[67,17,1955,1,0,1],[84,5,165,0,5.0,2],[101,18,936,1,0,1],[118,6,426,1,0,2],[15,19,1710,0,1144.1,1],[32,7,763,0,225.31,0],[49,20,540,1,0,0],[66,8,368,0,64.12,2],[83,21,1365,0,681.75,1],[100,9,756,1,0,2],[117,22,2266,0,1105.32,1],[14,10,1220,0,350.6,0],[31,23,920,0,532.8,1],[48,11,649,1,0,0],[65,24,1872,0,858.12,1],[82,12,1164,1,0,2],[99,25,2900,1,0,1],[116,13,442,1,0,2],[13,1,53,0,19.2,0],[30,14,1008,0,604.88,0],[47,2,182,0,5.0,0],[64,15,1650,0,943.0,1],[81,3,84,1,0,2],[98,16,752,0,314.6,2],[115,4,264,1,0,2],[12,17,1445,0,807.4,0],[29,5,520,1,0,0],[46,18,2214,0,1136.86,1],[63,6,246,1,0,2],[80,19,1140,1,0,1],[97,7,553,1,0,2],[114,20,1960,1,0,1],[11,8,936,0,644.04,0],[28,21,735,0,331.0,0],[45,9,486,0,256.46,0],[62,22,1606,1,0,1],[79,10,920,0,408.6,2],[96,23,2553,0,816.02,1],[113,11,319,1,0,2],[10,24,1152,0,460.12,1],[27,12,804,0,444.08,0],[44,25,2150,0,701.0,1],[61,13,1365,1,0,1],[78,1,124,1,0,2],[95,14,588,1,0,2],[112,2,122,1,0,2],[9,15,1200,0,608.0,0],[26,3,297,0,124.08,0],[43,16,1888,1,0,1],[60,4,144,0,17.84,2],[77,17,935,0,267.95,1],[94,5,370,1,0,2],[111,18,1674,0,487.16,1],[8,6,672,0,369.6,0],[25,19,570,0,249.7,0],[42,7,343,1,0,0],[59,20,1360,0,368.8,1],[76,8,696,1,0,2],[93,21,2226,1,0,1],[110,9,1125,1,0,2],[7,22,946,0,772.82,0],[24,10,620,1,0,0],[41,23,1863,0,1246.32,1],[58,11,1100,0,417.0,0],[75,24,2856,1,0,1],[92,12,444,0,56.28,2],[109,25,1400,1,0,1],[6,13,975,0,378.5,0],[23,1,94,0,21.7,0],[40,14,1582,0,533.42,1],[57,2,62,1,0,2],[74,15,750,1,0,2],[91,3,207,1,0,2],[108,16,1408,1,0,1],[5,4,428,0,232.88,0],[22,17,425,0,312.75,0],[39,5,220,0,45.6,0],[56,18,1134,1,0,1],[73,6,492,0,62.8,2],[90,19,1919,0,1109.59,1],[107,7,840,1,0,2],[4,20,760,0,534.8,0],[21,8,456,0,172.04,0],[38,21,1596,0,967.8,1],[55,9,855,1,0,0],[72,22,2508,0,1309.16,1],[89,10,320,1,0,2],[106,23,1173,1,0,1],[3,11,770,0,275.5,0],[20,24,2136,0,1057.56,1],[37,12,1296,1,0,0],[54,25,650,0,350.5,1],[71,13,585,0,287.4,2],[88,1,64,1,0,2],[105,14,1162,0,617.82,2],[122,2,204,1,0,2],[19,15,1815,0,1116.7,1],[36,3,117,1,0,0],[53,16,928,0,489.4,0],[70,4,308,1,0,2],[87,17,1632,1,0,1],[104,5,575,1,0,2],[121,18,594,1,0,2],[18,6,312,1,0,0],[35,19,1349,0,665.54,1],[52,7,630,0,390.1,0],[69,20,2180,1,0,1],[86,8,216,0,21.24,2],[103,21,966,1,0,1],[120,9,585,1,0,2],[17,22,1848,0,794.76,1],[34,10,1030,0,550.4,0],[51,23,2806,0,980.04,1],[68,11,440,1,0,2],[85,24,1416,0,379.96,1],[102,12,936,1,0,2],[119,25,2425,1,0,1],[16,13,1508,0,757.92,0],[33,1,34,0,5.0,0],[50,14,742,1,0,0],[67,2,144,0,5.0,2],[84,15,1365,1,0,1],[101,3,330,1,0,2],[118,16,448,0,24.2,2],[15,4,188,0,122.68,0],[32,17,1122,0,415.14,0],[49,5,425,1,0,0],[66,18,1872,0,632.48,1],[83,6,738,1,0,2],[100,19,779,1,0,2],[117,7,420,1,0,2],[14,20,1580,0,508.4,1],[31,8,784,1,0,0],[48,21,2457,0,676.25,1],[65,9,315,0,48.9,2],[82,22,1188,1,0,1],[99,10,730,0,213.9,2],[116,23,2116,1,0,1],[13,11,1221,0,543.4,0],[30,24,696,0,471.56,1],[47,12,576,0,183.12,0],[64,25,1675,0,1014.5,1],[81,13,1118,1,0,2],[98,1,105,1,0,2],[115,14,1736,1,0,1],[12,2,84,1,0,0],[29,15,915,0,292.2,0],[46,3,240,0,76.6,0],[63,16,1584,1,0,1],[80,4,472,0,91.12,2],[97,17,612,1,0,2],[114,5,275,1,0,2],[11,18,1332,0,954.48,0],[28,6,558,0,167.2,0],[45,19,2128,0,1315.08,1],[62,7,210,1,0,2],[79,20,980,0,500.4,1],[96,8,544,1,0,2],[113,21,1827,1,0,1],[10,9,954,0,305.74,0],[27,22,2750,0,1513.0,1],[44,10,430,1,0,0],[61,23,1426,0,696.74,1],[78,11,891,1,0,2],[95,24,2400,1,0,1],[112,12,1428,0,792.76,2],[9,25,925,0,546.75,1],[26,13,728,0,456.92,0],[43,1,75,0,5.0,0],[60,14,1316,0,789.76,1],[77,2,226,1,0,2],[94,15,465,1,0,2],[111,3,150,1,0,2],[8,16,1104,0,664.2,0],[25,4,352,1,0,0],[42,17,1819,0,998.88,1],[59,5,125,1,0,2],[76,18,792,1,0,1],[93,6,378,0,5.0,2],[110,19,1558,1,0,1],[7,7,707,0,519.69,0],[24,20,2400,0,1070.0,1],[41,8,304,0,155.56,0],[58,21,1197,0,512.8,1],[75,9,684,1,0,2],[92,22,2090,0,722.3,1],[109,10,1140,1,0,2],[6,23,736,0,354.24,0],[23,11,561,0,335.55,0],[40,24,1680,0,620.8,1],[57,12,1068,1,0,0],[74,25,2700,0,771.0,1],[91,13,338,1,0,2],[108,1,45,1,0,2],[5,14,896,0,505.16,0],[22,2,166,0,46.22,0],[39,15,1530,0,665.9,1],[56,3,363,1,0,2],[73,16,624,0,172.6,2],[90,4,232,1,0,2],[107,17,1309,1,0,1],[4,5,480,0,279.4,0],[21,18,2070,0,777.8,1],[38,6,198,1,0,0],[55,19,988,0,295.28,1],[72,7,497,1,0,2],[89,20,1800,1,0,1],[106,8,872,0,254.28,2],[3,21,567,0,281.75,0],[20,9,414,0,172.44,0],[37,22,1430,0,1013.1,1],[54,10,840,0,339.2,0],[71,23,2369,1,0,1],[88,11,1342,1,0,2],[105,24,960,0,551.6,1],[122,12,708,1,0,2],[19,25,1950,0,1252.0,1],[36,13,1261,0,472.74,0],[53,1,116,1,0,2],[70,14,476,1,0,2],[87,2,106,0,5.0,2],[104,15,1080,1,0,2],[121,3,273,1,0,2],[18,16,1760,0,469.0,1],[35,4,112,0,5.0,0],[52,17,799,0,560.33,0],[69,5,330,1,0,2],[86,18,1530,0,919.2,1],[103,6,624,1,0,2],[120,19,2337,1,0,1],[17,7,287,0,124.19,0],[34,20,1200,0,787.0,1],[51,8,632,1,0,0],[68,21,2058,0,1137.9,1],[85,9,1053,1,0,2],[102,22,770,1,0,1],[119,10,540,1,0,2],[16,23,1679,0,898.71,1],[33,11,1012,0,252.0,0],[50,24,2664,0,1297.44,1],[67,12,348,0,147.16,2],[84,25,1200,1,0,1],[101,13,871,1,0,2],[118,1,86,1,0,2],[15,14,1470,0,961.7,0],[32,2,248,1,0,0],[49,15,630,0,345.4,0],[66,3,183,1,0,2],[83,16,1280,1,0,1],[100,4,396,0,5.0,2],[117,17,2006,1,0,1],[14,5,180,0,23.4,0],[31,18,990,0,531.1,0],[48,6,444,0,80.0,0],[65,19,1767,1,0,1],[82,7,784,1,0,2],[99,20,600,0,215.0,2],[116,8,392,1,0,2],[13,21,1428,0,683.2,1],[30,9,783,0,431.63,0],[47,22,2332,0,889.84,1],[64,10,1250,1,0,0],[81,23,989,0,278.26,1],[98,11,682,1,0,2],[115,24,1944,1,0,1],[12,12,1200,0,644.0,0],[29,25,2975,0,926.0,1],[46,13,481,1,0,0],[63,1,56,0,5.0,2],[80,14,1050,0,414.0,2],[97,2,188,1,0,2],[114,15,1695,1,0,1],[11,3,93,0,68.52,0],[28,16,800,0,321.0,0],[45,4,276,1,0,0],[62,17,1496,0,550.52,1],[79,5,535,1,0,2],[96,18,450,1,0,2],[113,6,264,1,0,2],[10,19,1197,0,438.07,0],[27,7,574,0,288.48,0],[44,20,2020,0,628.6,1],[61,8,960,0,375.4,2],[78,21,798,1,0,1],[95,9,513,1,0,2],[112,22,1672,0,1013.24,1],[9,10,950,0,464.5,0],[26,23,2622,0,1726.08,1],[43,11,352,0,111.8,0],[60,24,1224,0,790.64,1],[77,12,840,1,0,2],[94,25,2225,0,1249.5,1],[111,13,1404,1,0,2],[8,1,26,0,5.0,0],[25,14,630,0,232.3,0],[42,2,128,0,26.56,0],[59,15,1245,1,0,1],[76,3,306,1,0,2],[93,16,1936,0,432.0,1],[110,4,156,1,0,2],[7,17,986,0,763.62,0],[24,5,385,0,110.55,0],[41,18,1728,0,1123.92,1],[58,6,690,1,0,2],[75,19,627,0,315.47,1],[92,7,364,1,0,2],[109,20,1420,1,0,1],[6,8,720,0,255.8,0],[23,21,2289,0,1342.95,1],[40,9,243,1,0,0],[57,22,1012,0,525.24,1],[74,10,650,0,104.0,2],[91,23,1932,1,0,1],[108,11,1133,1,0,2],[5,24,2928,0,1496.88,1],[22,12,480,0,313.6,0],[39,25,1475,0,699.25,1],[56,13,1014,0,636.96,0],[73,1,97,1,0,2],[90,14,1624,1,0,1],[107,2,68,1,0,2],[4,15,795,0,519.1,0],[21,3,216,1,0,0],[38,16,1456,0,854.8,1],[55,4,440,0,32.4,2],[72,17,476,1,0,2],[89,5,235,1,0,2],[106,18,1188,1,0,1],[3,6,510,0,174.5,0],[20,19,1976,0,947.96,1],[37,7,861,0,538.87,0],[54,20,820,0,387.6,1],[71,8,480,1,0,2],[88,21,1659,0,613.6,1],[105,9,882,1,0,2],[122,22,2574,1,0,1],[19,10,350,0,231.0,0],[36,23,1242,0,523.28,1],[53,11,803,1,0,0],[70,24,2208,0,700.48,1],[87,12,1332,0,550.64,2],[104,25,725,1,0,1],[121,13,624,1,0,2],[18,1,67,0,5.0,0],[35,14,1204,0,562.84,0],[52,2,210,1,0,2],[69,15,1860,0,723.8,1],[86,3,126,1,0,2],[103,16,976,1,0,2],[120,4,320,1,0,2],[17,17,1683,0,697.71,1],[34,5,590,1,0,0],[51,18,648,0,210.32,0],[68,6,330,0,94.5,2],[85,19,1406,1,0,1],[102,7,651,1,0,2],[119,20,2240,1,0,1],[16,8,240,0,100.6,0],[33,21,1029,0,313.25,1],[50,9,612,0,260.52,0],[67,22,1914,0,1253.38,1],[84,10,1060,1,0,2],[101,23,2875,0,1807.0,1],[118,11,473,1,0,2],[15,24,1488,0,1029.68,1],[32,12,972,0,404.64,0],[49,25,2500,0,1487.0,1],[66,13,1547,1,0,1],[83,1,37,0,5.0,2],[100,14,784,1,0,2],[117,2,150,1,0,2],[14,15,1410,0,424.8,0],[31,3,339,0,119.11,0],[48,16,496,0,150.0,0],[65,4,200,1,0,2],[82,17,1173,0,726.91,1],[99,5,440,1,0,2],[116,18,1926,1,0,1],[13,6,150,0,79.0,0],[30,19,836,0,601.96,0],[47,7,441,1,0,0],[64,20,1640,0,958.2,1],[81,8,808,1,0,2],[98,21,2520,1,0,1],[115,9,342,1,0,2],[12,22,1254,0,729.08,1],[29,10,760,0,212.8,0],[46,23,2185,1,0,1],[63,11,1254,0,228.5,0],[80,24,768,0,341.28,1],[97,12,612,1,0,2],[114,25,1750,0,655.5,1],[11,13,1157,0,806.48,0],[28,1,108,1,0,0],[45,14,364,0,203.04,0],[62,2,90,0,5.0,2],[79,15,960,1,0,2],[96,3,249,1,0,2],[113,16,1632,1,0,1],[10,4,484,0,124.04,0],[27,17,663,1,0,0],[44,5,290,0,51.2,0],[61,18,1386,0,641.14,1],[78,6,576,1,0,2],[95,19,2185,0,963.1,1],[112,7,231,1,0,2],[9,20,1040,0,560.2,0],[26,8,568,0,399.52,0],[43,21,1890,0,784.0,1],[60,9,981,1,0,0],[77,22,594,0,162.78,1],[94,10,460,1,0,2],[111,23,1495,1,0,1],[8,11,924,0,529.2,0],[25,24,2472,0,860.32,1],[42,12,1464,0,778.28,0],[59,25,1000,1,0,1],[76,13,767,0,307.83,2],[93,1,78,1,0,2],[110,14,1358,1,0,1],[7,2,232,0,165.44,0],[24,15,510,0,221.3,0],[41,3,159,1,0,0],[58,16,1152,0,458.8,1],[75,4,364,1,0,2],[92,17,1870,1,0,1],[109,5,140,1,0,2],[6,18,846,0,355.64,0],[23,6,396,0,208.8,0],[40,19,1615,1,0,1],[57,7,728,0,284.56,0],[74,20,2460,0,667.8,1],[91,8,328,1,0,2],[108,21,1260,0,209.0,1],[5,9,711,0,384.06,0],[22,22,2156,0,1493.52,1],[39,10,1170,0,475.1,0],[56,23,805,0,560.2,1],[73,11,594,1,0,2],[90,24,1752,0,1028.72,1],[107,12,1104,1,0,2],[4,25,2775,0,1724.5,1],[21,13,377,1,0,0],[38,1,48,0,5.0,0],[55,14,938,0,243.78,0],[72,2,172,1,0,2],[89,15,1575,0,390.0,1],[106,3,372,1,0,2],[3,16,672,0,272.0,0],[20,4,244,0,58.24,0],[37,17,1360,0,930.2,1],[54,5,495,1,0,0],[71,18,2124,0,1293.36,1],[88,6,216,1,0,2],[105,19,1045,1,0,1],[122,7,518,1,0,2],[19,20,1860,0,1163.8,1],[36,8,896,0,312.64,0],[53,21,630,1,0,1],[70,9,441,0,59.71,2],[87,22,1496,1,0,1],[104,10,870,1,0,2],[121,23,2438,0,1105.62,1],[18,11,1375,0,336.75,0],[35,24,1032,0,540.72,1],[52,12,744,0,487.48,0],[69,25,2025,0,851.75,1],[86,13,1300,1,0,1],[103,1,119,0,5.0,2],[120,14,518,1,0,2],[17,2,112,0,23.44,0],[34,15,1125,1,0,0],[51,3,282,0,5.0,0],[68,16,1808,1,0,1],[85,4,124,1,0,2],[102,17,850,0,327.0,2],[119,5,345,1,0,2],[16,18,1584,0,816.16,1],[33,6,642,0,123.5,0],[50,19,475,0,254.5,0],[67,7,308,1,0,2],[84,20,1260,0,492.8,1],[101,8,656,1,0,2],[118,21,2121,1,0,1],[15,9,1080,1,0,0],[32,22,836,0,411.32,1],[49,10,570,0,274.6,0],[66,23,1748,1,0,1],[83,11,1045,0,514.75,2],[100,24,2736,1,0,1],[117,12,384,1,0,2],[14,25,1275,0,444.0,1],[31,13,910,0,455.9,0],[48,1,89,1,0,0],[65,14,1512,0,620.52,1],[82,2,52,1,0,2],[99,15,675,1,0,2],[116,3,192,1,0,2],[13,16,1328,0,607.2,0],[30,4,408,0,247.88,0],[47,17,2057,1,0,1],[64,5,195,0,27.1,2],[81,18,1044,1,0,1],[98,6,462,1,0,2],[115,19,1824,0,467.44,1],[12,7,805,0,402.6,0],[29,20,660,0,241.8,0],[46,8,416,0,183.84,0],[63,21,1491,0,344.75,1],[80,9,810,1,0,2],[97,22,2398,0,1574.66,1],[114,10,270,1,0,2],[11,23,1058,0,800.12,0],[28,11,715,1,0,0],[45,24,2016,0,1267.76,1],[62,12,1236,1,0,0],[79,25,3050,1,0,1],[96,13,520,0,52.8,2],[113,1,59,1,0,2],[10,14,1092,0,369.52,0],[27,2,194,0,54.88,0],[44,15,1740,0,514.2,1],[61,3,102,1,0,2],[78,16,848,0,154.0,2],[95,4,288,1,0,2],[112,17,1547,1,0,1],[9,5,550,1,0,0],[26,18,504,0,415.56,0],[43,6,282,1,0,0],[60,19,1254,1,0,1],[77,7,595,0,70.15,2],[94,20,2080,1,0,1],[111,8,984,1,0,2],[8,21,861,0,551.55,0],[25,9,540,0,168.4,0],[42,22,1738,0,977.76,1],[59,10,980,0,190.4,0],[76,23,2691,0,1307.59,1],[93,11,385,1,0,2],[110,24,1296,0,500.16,1],[7,12,876,0,653.92,0],[24,25,2300,0,1129.0,1],[41,13,1443,1,0,0],[58,1,29,0,5.0,2],[75,14,672,1,0,2],[92,2,134,1,0,2],[109,15,1290,0,641.2,1],[6,3,315,0,82.1,0],[23,16,1984,0,1139.2,1],[40,4,168,0,23.08,0],[57,17,1037,0,502.24,1],[74,5,400,1,0,2],[91,18,1782,0,832.18,1],[108,6,708,1,0,2],[5,19,684,0,428.64,0],[22,7,385,1,0,0],[39,20,1480,0,665.4,1],[56,8,744,1,0,0],[73,21,2352,1,0,1],[90,9,270,0,31.7,2],[107,22,1078,1,0,1],[4,10,680,0,416.4,0],[21,23,2001,0,775.34,1],[38,11,1166,0,659.3,0],[55,24,3000,0,940.0,1],[72,12,516,0,201.32,2],[89,25,1550,0,440.0,1],[106,13,1053,1,0,2],[3,1,100,0,36.0,0]],"x":{"reg":{"coef":[-4.1912037162012155,7.235445880811481,0.2990883439332079],"b":159.01861822936132,"mae":170.42546901138047,"mse":50499.22053883838,"r2":0.42960172283066544},"clf":{"coef":[1.3873495283675028,-0.49759081134639754,-0.2518334216087155],"b":-0.26362174849958486,"mean":[63.0,13.5,1012.0677083333334],"std":[34.62898593182692,7.158910531638177,700.202014450531],"precision":0.7142857142857143,"recall":0.7407407407407407,"acc":0.75,"f1":0.7272727272727273,"auc":0.8365524475524475,"logloss":0.5000082754218753,"cm":[[100,32],[28,80]]},"km":{"mean":[62.5,13.0,977.1908333333333],"std":[34.63981331743384,7.211102550927978,696.1179062601193],"centers":[[-0.9901900938576127,-0.3882901373576605,-0.44433684373255117],[0.15877683720748892,1.0261953630166738,1.0677633199524692],[0.8025447407942167,-0.6933752452815365,-0.69522824938293]],"prof":[{"k":0,"n":388,"rec":28.2,"fr":10.2,"mon":667.88,"churn":0.232},{"k":1,"n":418,"rec":68.0,"fr":20.4,"mon":1720.48,"churn":0.361},{"k":2,"n":394,"rec":90.3,"fr":8.0,"mon":493.23,"churn":0.764}],"db":1.0779496551690315},"roc":[[0,0],[0.0,0.009],[0.0,0.028],[0.0,0.046],[0.0,0.074],[0.008,0.083],[0.015,0.102],[0.015,0.12],[0.015,0.139],[0.015,0.167],[0.015,0.185],[0.023,0.204],[0.023,0.222],[0.03,0.231],[0.045,0.241],[0.053,0.25],[0.061,0.269],[0.061,0.287],[0.061,0.306],[0.061,0.333],[0.061,0.352],[0.061,0.38],[0.061,0.398],[0.061,0.417],[0.061,0.444],[0.061,0.463],[0.068,0.481],[0.068,0.5],[0.083,0.5],[0.106,0.5],[0.106,0.519],[0.121,0.528],[0.129,0.537],[0.136,0.546],[0.144,0.565],[0.159,0.565],[0.174,0.574],[0.174,0.593],[0.174,0.611],[0.182,0.63],[0.182,0.648],[0.182,0.676],[0.182,0.694],[0.182,0.713],[0.189,0.731],[0.205,0.731],[0.227,0.731],[0.235,0.741],[0.25,0.741],[0.258,0.759],[0.273,0.759],[0.288,0.769],[0.295,0.778],[0.311,0.778],[0.326,0.787],[0.333,0.796],[0.348,0.806],[0.348,0.824],[0.348,0.843],[0.348,0.87],[0.348,0.889],[0.364,0.898],[0.379,0.898],[0.386,0.907],[0.409,0.907],[0.424,0.907],[0.439,0.917],[0.455,0.917],[0.47,0.917],[0.485,0.926],[0.485,0.944],[0.508,0.944],[0.523,0.944],[0.53,0.954],[0.553,0.954],[0.568,0.954],[0.591,0.954],[0.591,0.972],[0.598,0.981],[0.614,0.991],[0.629,0.991],[0.644,1.0],[0.659,1.0],[0.674,1.0],[0.697,1.0],[0.712,1.0],[0.735,1.0],[0.75,1.0],[0.765,1.0],[0.788,1.0],[0.803,1.0],[0.826,1.0],[0.841,1.0],[0.856,1.0],[0.879,1.0],[0.894,1.0],[0.917,1.0],[0.932,1.0],[0.947,1.0],[0.97,1.0],[0.985,1.0],[1.0,1.0],[1,1]]}};
+const D=X.d;
+const SEGN=['Fresh and casual','High-value regulars','Fading away'],SEGC=['#4f8260','#6a3b7d','#ec6a4c'];
+const predSpend=(r,f,m)=>X.x.reg.b+X.x.reg.coef[0]*r+X.x.reg.coef[1]*f+X.x.reg.coef[2]*m;
+const predChurn=(r,f,m)=>{const c=X.x.clf,v=[r,f,m];let z=c.b;for(let i=0;i<3;i++)z+=c.coef[i]*(v[i]-c.mean[i])/c.std[i];return 1/(1+Math.exp(-z))};
+const segOf=(r,f,m)=>{const k=X.x.km,v=[r,f,m].map((x,i)=>(x-k.mean[i])/k.std[i]);let b=0,bd=1e9;k.centers.forEach((c,j)=>{const d=c.reduce((a,x,i)=>a+(x-v[i])**2,0);if(d<bd){bd=d;b=j}});return b};
+const ALLR=D.map((d,i)=>({id:i+1,r:d[0],f:d[1],m:d[2],ch:d[3],fs:d[4],cl:d[5]}));
+const EV=ALLR.filter(o=>o.id%5===0);
+const SVG=(w,h,inner)=>`<svg class="csvg" viewBox="0 0 ${w} ${h}" role="img" aria-label="chart">${inner}</svg>`;
+function linePath(pts){return pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')}
+const T=(v,l,cls)=>`<div class="tile ${cls||''}"><b>${v}</b><span>${l}</span></div>`;
+const avg=(a,f)=>a.reduce((s,o)=>s+f(o),0)/a.length;
+
+// ---------- renderers ----------
+function clip(n,dx,dy){const t=Math.min((n.w/2)/Math.abs(dx||1e-9),(n.h/2)/Math.abs(dy||1e-9));return[n.x+n.w/2+dx*t,n.y+n.h/2+dy*t]}
+function rGraph(S,step){
+  const by={};S.nodes.forEach(n=>by[n.id]=n);
+  let h=`<svg class="gsvg" viewBox="0 0 760 ${S.h}" role="img" aria-label="diagram"><defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#33203f"/></marker><marker id="arf" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ec6a4c"/></marker></defs>`;
+  let top='';
+  S.edges.forEach(e=>{if(e.at>step)return;const a=by[e.a],b=by[e.b];if(a.at>step||b.at>step)return;
+    const ca=[a.x+a.w/2,a.y+a.h/2],cb=[b.x+b.w/2,b.y+b.h/2];const dx=cb[0]-ca[0],dy=cb[1]-ca[1];
+    const p1=clip(a,dx,dy),p2=clip(b,-dx,-dy);const f=e.at===step;const ux=dx/Math.hypot(dx,dy),uy=dy/Math.hypot(dx,dy);
+    h+=`<line class="edge${f?' foc':''}" x1="${p1[0]+ux*7}" y1="${p1[1]+uy*7}" x2="${p2[0]-ux*7}" y2="${p2[1]-uy*7}" marker-end="url(#${f?'arf':'ar'})"/>`;
+    if(e.l){const mx=(p1[0]+p2[0])/2,my=(p1[1]+p2[1])/2,w=e.l.length*6.6+14;top+=`<rect class="elr" x="${mx-w/2}" y="${my-10}" width="${w}" height="20" rx="10" fill="#f4f7ef" stroke="#b9c8ab"/><text class="elab" x="${mx}" y="${my+4}" text-anchor="middle">${e.l}</text>`}});
+  S.nodes.forEach(n=>{if(n.at>step)return;const c=COL[n.c];const f=n.at===step;
+    const sub=n.s?n.s.split('\n'):[];const tl=n.t.split('\n');const top0=n.y+n.h/2-(tl.length*18+sub.length*15)/2;
+    h+=`<g class="node${f?' foc':''}"><rect x="${n.x+5}" y="${n.y+5}" width="${n.w}" height="${n.h}" rx="16" fill="${c[1]}" opacity=".9"/><g class="front"><rect class="nr" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="16" fill="${c[0]}" stroke="#33203f" stroke-width="2"/>`;
+    tl.forEach((t,i)=>{h+=`<text class="nt${n.mono?' mono':''}" x="${n.x+n.w/2}" y="${top0+14+i*18}" text-anchor="middle">${t}</text>`});
+    sub.forEach((t,i)=>{h+=`<text class="ns" x="${n.x+n.w/2}" y="${top0+tl.length*18+11+i*15}" text-anchor="middle">${t}</text>`});
+    h+=`</g></g>`});
+  (S.labels||[]).forEach(l=>{if(l.at<=step)h+=`<text class="lab" x="${l.x}" y="${l.y}">${l.t}</text>`});
+  return h+top+'</svg>';
+}
+function rowsTable(rows){
+  return `<table class="tbl"><tr><th>customer_id</th><th>recency_days</th><th>frequency</th><th>monetary</th><th>future_spend</th><th>churned</th></tr>`+
+  rows.map(r=>`<tr class="${r[5]?'c1':''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4].toFixed(2)}</td><td>${r[5]}</td></tr>`).join('')+`</table>`;
+}
+function rData(S,step){
+  if(step<2){
+    const F=[['customer_id','INT64','row key',''],['recency_days','INT64','days since last order','feat'],['frequency','INT64','number of orders','feat'],['monetary','NUMERIC','total spend, $','feat'],['future_spend','NUMERIC','spend, next 90 days','lab2'],['churned','INT64','1 = stopped ordering','lab2']];
+    return `<div class="stack"><div class="fields">`+F.map(f=>`<div class="fld ${f[3]}" style="opacity:${step===0&&f[3]==='lab2'?.2:step===1&&f[3]==='feat'?.5:1}"><span class="ty">${f[1]}</span><b>${f[0]}</b><small>${f[2]}</small></div>`).join('')+`</div><div class="pnl"><h5>${step===0?'Known today: model inputs':'Known only after 90 days: labels'}</h5><div style="font-size:14px;line-height:1.5">${step===0?'recency_days, frequency and monetary describe behaviour up to 1 January 2026.':'future_spend feeds regression. churned feeds classification. Clustering ignores both.'}</div></div></div>`;}
+  const W=700;
+  return SVG(W,250,`<line x1="40" y1="120" x2="${W-40}" y2="120" stroke="#33203f" stroke-width="3"/>
+    <rect x="40" y="82" width="250" height="38" rx="10" fill="#e4d8f4"/><text x="165" y="106" text-anchor="middle" font-weight="700" font-size="14">features: customer history</text>
+    <rect x="310" y="82" width="${W-350}" height="38" rx="10" fill="#fbd8cd"/><text x="${310+(W-350)/2}" y="106" text-anchor="middle" font-weight="700" font-size="14">labels: next 90 days</text>
+    <circle cx="300" cy="120" r="11" fill="#ec6a4c" stroke="#33203f" stroke-width="2.5"/>
+    <text x="300" y="165" text-anchor="middle" font-weight="700" font-size="15">1 Jan 2026</text><text x="300" y="185" text-anchor="middle" font-size="12" fill="#665f70">snapshot date</text>
+    <circle cx="${W-40}" cy="120" r="8" fill="#33203f"/><text x="${W-60}" y="165" text-anchor="middle" font-weight="700" font-size="15">1 Apr 2026</text><text x="${W-60}" y="185" text-anchor="middle" font-size="12" fill="#665f70">not included</text>
+    <text x="165" y="60" text-anchor="middle" font-size="13" fill="#6a3b7d" font-weight="700">recency · frequency · monetary</text><text x="${310+(W-350)/2}" y="60" text-anchor="middle" font-size="13" fill="#c0452a" font-weight="700">future_spend · churned</text>
+    <text x="${W/2}" y="228" text-anchor="middle" font-size="13" fill="#665f70">A model must never see the right-hand side while it learns the left.</text>`);
+}
+function rGen(S,step){
+  if(step===0)return `<div class="stack"><div class="tiles">${T('1,200','customers')}${T('3','features')}${T('2','labels')}</div><div class="pnl"><h5>Running this SQL creates</h5><div style="font-size:15px;line-height:1.6">a synthetic customer table, ready for modelling. Same rows every time.</div></div></div>`;
+  return `<div class="stack"><div class="pnl"><h5>customers_rfm · first rows</h5>${rowsTable(ROWS.slice(0,5))}</div></div>`;
+}
+function rChecks(S,step,rev){
+  if(step===2)return `<div class="stack"><div class="pnl"><h5>First 10 rows · churners highlighted</h5>${rowsTable(ROWS)}</div></div>`;
+  const q=step===0&&!rev;
+  let h=`<div class="stack"><div class="tiles">`+T('1,200','row_count')+T('1,200','customers')+T(q?'?':COUNTS.churned,'churned_customers',q?'q':'')+T(q?'?':COUNTS.returning,'returning_customers',q?'q':'')+T(q?'?':COUNTS.bad,'inconsistent_outcomes',q?'q':'good')+T('240 / 960','held out / train later')+`</div>`;
+  const p=COUNTS.churned/COUNTS.rows*100;
+  h+=`<div class="pnl"><h5>Class balance</h5><div class="bal"><i style="width:${q?50:p}%;background:#ec6a4c">${q?'?':'churned 45%'}</i><i style="width:${q?50:100-p}%;background:#4f8260">${q?'?':'returning 55%'}</i></div></div>`;
+  return h+`</div>`;
+}
+function rExplore(S,step){
+  const W=700,H=420,x=r=>60+r/125*(W-90),y=f=>H-50-f/26*(H-130);
+  if(step===0){let h=`<line x1="60" y1="${H-50}" x2="${W-30}" y2="${H-50}" stroke="#33203f" stroke-width="2"/><line x1="60" y1="70" x2="60" y2="${H-50}" stroke="#33203f" stroke-width="2"/><text x="${W/2}" y="${H-14}" text-anchor="middle" font-size="13" font-weight="700">recency_days</text><text x="18" y="${H/2+20}" transform="rotate(-90 18 ${H/2+20})" text-anchor="middle" font-size="13" font-weight="700">frequency</text><text x="60" y="30" font-size="13" font-weight="700" style="fill:#ec6a4c">coral: churned</text><text x="190" y="30" font-size="13" font-weight="700" style="fill:#4f8260">green: returned</text>`;
+    ALLR.forEach(o=>{h+=`<circle cx="${x(o.r)}" cy="${y(o.f)}" r="4" fill="${o.ch?'#ec6a4c':'#4f8260'}" opacity=".6"/>`});return SVG(W,H,h)}
+  const g=[ALLR.filter(o=>!o.ch),ALLR.filter(o=>o.ch)];
+  if(step===1)return `<div class="stack"><div class="pnl"><h5>Your query result</h5><table class="tbl"><tr><th>churned</th><th>customers</th><th>avg_recency</th><th>avg_frequency</th><th>avg_monetary</th><th>avg_future_spend</th></tr>`+g.map((a,i)=>`<tr class="${i?'c1':''}"><td>${i}</td><td>${a.length}</td><td>${avg(a,o=>o.r).toFixed(1)}</td><td>${avg(a,o=>o.f).toFixed(1)}</td><td>${avg(a,o=>o.m).toFixed(0)}</td><td>${avg(a,o=>o.fs).toFixed(0)}</td></tr>`).join('')+`</table></div></div>`;
+  const rr=avg(g[1],o=>o.r)/avg(g[0],o=>o.r),ff=avg(g[0],o=>o.f)/avg(g[1],o=>o.f);
+  return `<div class="stack"><div class="tiles">${T(rr.toFixed(1)+'×','longer since last order (churned vs returned)','q')}${T(ff.toFixed(1)+'×','more orders when they stay','good')}${T((avg(g[1],o=>o.m)/avg(g[0],o=>o.m)).toFixed(2)+'×','monetary, churned vs returned')}</div><div class="pnl"><h5>Reading it</h5><div style="font-size:14px;line-height:1.6">Recency and frequency differ strongly between the groups, so churn is learnable. Monetary differs less, which hints that spend will depend on it more than churn does.</div></div></div>`;
+}
+function rSplit(S,step){
+  let g='';for(let i=1;i<=100;i++){const c=(i-1)%20,r=Math.floor((i-1)/20);const ev=i%5===0&&step>=1;
+    g+=`<circle cx="${40+c*32}" cy="${80+r*36}" r="11" fill="${ev?'#ec6a4c':'#6a3b7d'}" opacity="${ev?1:.8}"/><text x="${40+c*32}" y="${84+r*36}" text-anchor="middle" font-size="8.5" style="fill:#fff">${i}</text>`}
+  let h=`<text x="40" y="38" font-weight="800" font-size="17" style="font-family:var(--display)">customer_id 1 to 100 (of 1,200)</text>`+g;
+  if(step===1)h+=`<text x="40" y="290" font-size="14" font-weight="700" style="fill:#c0452a">every 5th customer (5, 10, 15 …) is reserved for evaluation</text>`;
+  if(step>=2)h+=`<rect x="40" y="280" width="480" height="34" rx="12" fill="#6a3b7d"/><rect x="520" y="280" width="120" height="34" rx="12" fill="#ec6a4c"/><text x="280" y="302" text-anchor="middle" font-weight="700" style="fill:#fff">960 train (is_eval = FALSE)</text><text x="580" y="302" text-anchor="middle" font-weight="700" style="fill:#fff">240 eval</text>`;
+  if(step>=3)h+=`<rect x="40" y="330" width="600" height="56" rx="16" fill="#cfe6d6"/><text x="340" y="354" text-anchor="middle" font-weight="700" font-size="14">spend_model now appears under shopsmart_ml in Explorer</text><text x="340" y="374" text-anchor="middle" font-size="12">trained on 960 rows, 240 reserved for ML.EVALUATE</text>`;
+  return SVG(700,400,h)}
+function rRegEval(S,step,rev){
+  const c=X.x.reg;
+  if(step===0){const rows=[['recency_days',c.coef[0],'$ per day'],['frequency',c.coef[1],'$ per order'],['monetary',c.coef[2],'$ per $ spent']];
+    return `<div class="stack"><div class="pnl"><h5>Learned weights ${rev?'':'(hidden until you reveal)'}</h5>`+rows.map(r=>{const w=Math.abs(r[1])/7.3*200;return `<div class="wrow"><span>${r[0]}</span>${rev?`<div class="wbar" style="justify-content:${r[1]<0?'flex-end':'flex-start'}"><i style="width:${w}px;background:${r[1]<0?'#ec6a4c':'#4f8260'}"></i></div><b>${r[1]>0?'+':''}${r[1].toFixed(2)} ${r[2]}</b>`:`<b class="qm">?</b>`}</div>`}).join('')+`</div></div>`}
+  if(step===1)return `<div class="stack"><div class="tiles">${T('$'+c.mae.toFixed(0),'mean_absolute_error')}${T(Math.round(c.mse).toLocaleString('en-US'),'mean_squared_error')}${T(c.r2.toFixed(2),'r2_score')}</div><div class="pnl"><h5>Reading it</h5><div style="font-size:14px;line-height:1.55">On average the prediction is off by about $${c.mae.toFixed(0)}. An R squared of ${c.r2.toFixed(2)} means the three features explain under half of the spread in spend. A baseline worth improving.</div></div></div>`;
+  if(step===2){const W=640,H=400,mx=Math.max(...EV.map(o=>o.fs),...EV.map(o=>predSpend(o.r,o.f,o.m)))*1.05;const x=v=>70+v/mx*(W-100),y=v=>H-50-v/mx*(H-120);
+    let h=`<text x="70" y="26" font-size="12" style="fill:#ec6a4c" font-weight="700">coral: churned (actual = 0)</text><text x="260" y="26" font-size="12" style="fill:#6a3b7d" font-weight="700">plum: returned</text><line x1="70" y1="${H-50}" x2="${W-30}" y2="${H-50}" stroke="#33203f" stroke-width="2"/><line x1="70" y1="60" x2="70" y2="${H-50}" stroke="#33203f" stroke-width="2"/><line x1="70" y1="${H-50}" x2="${x(mx)}" y2="${y(mx)}" stroke="#665f70" stroke-dasharray="5 5"/>`;
+    EV.forEach(o=>{h+=`<circle cx="${x(o.fs)}" cy="${y(Math.max(0,predSpend(o.r,o.f,o.m)))}" r="5" fill="${o.ch?'#ec6a4c':'#6a3b7d'}" opacity=".75"/>`});
+    h+=`<text x="${W/2+20}" y="${H-12}" text-anchor="middle" font-size="13" font-weight="700">actual future_spend ($)</text><text x="18" y="${H/2+10}" font-size="13" font-weight="700" transform="rotate(-90 18 ${H/2+10})" text-anchor="middle">predicted ($)</text>`;
+    return SVG(W,H,h)}
+  const rows=ALLR.slice(0,6);
+  return `<div class="stack"><div class="pnl"><h5>ML.PREDICT output, first six customers</h5><table class="tbl"><tr><th>customer_id</th><th>predicted_spend</th><th>actual</th><th>recency</th><th>frequency</th><th>monetary</th></tr>`+rows.map(o=>`<tr class="${o.ch?'c1':''}"><td>${o.id}</td><td>${predSpend(o.r,o.f,o.m).toFixed(2)}</td><td>${o.fs.toFixed(2)}</td><td>${o.r}</td><td>${o.f}</td><td>${o.m}</td></tr>`).join('')+`</table></div></div>`}
+function rSigmoid(S,step){
+  const W=680,H=380;
+  if(step===0){const x=z=>60+(z+6)/12*(W-100),y=p=>H-60-p*(H-120);const pts=[];for(let z=-6;z<=6;z+=.2)pts.push([x(z),y(1/(1+Math.exp(-z)))]);
+    return SVG(W,H,`<line x1="60" y1="${H-60}" x2="${W-40}" y2="${H-60}" stroke="#33203f" stroke-width="2"/><line x1="60" y1="60" x2="60" y2="${H-60}" stroke="#33203f" stroke-width="2"/><line x1="60" y1="${y(.5)}" x2="${W-40}" y2="${y(.5)}" stroke="#665f70" stroke-dasharray="5 5"/><path d="${linePath(pts)}" fill="none" stroke="#6a3b7d" stroke-width="4"/><circle cx="${x(0)}" cy="${y(.5)}" r="7" fill="#ec6a4c"/><text x="${x(0)+14}" y="${y(.5)+22}" font-size="13" font-weight="700">threshold 0.5</text><text x="${W/2}" y="${H-24}" text-anchor="middle" font-size="13" font-weight="700">weighted score from recency, frequency, monetary</text><text x="22" y="${H/2}" font-size="13" font-weight="700" transform="rotate(-90 22 ${H/2})" text-anchor="middle">probability of churn</text><text x="${x(1.2)}" y="${y(.12)}" font-size="13" style="fill:#c0452a" font-weight="700">likely to churn</text><text x="${x(-5.6)}" y="${y(.7)}" font-size="13" style="fill:#4f8260" font-weight="700">likely to stay</text><text x="30" y="${y(1)+4}" font-size="11">1</text><text x="30" y="${y(0)+4}" font-size="11">0</text>`)}
+  if(step===1){const c=X.x.clf,r=[['recency_days',c.coef[0]],['frequency',c.coef[1]],['monetary',c.coef[2]]];
+    return `<div class="stack"><div class="pnl"><h5>Weights on standardised features (positive raises churn risk)</h5>`+r.map(a=>{const w=Math.abs(a[1])/1.6*200;return `<div class="wrow"><span>${a[0]}</span><div class="wbar" style="justify-content:${a[1]<0?'flex-end':'flex-start'}"><i style="width:${w}px;background:${a[1]<0?'#4f8260':'#ec6a4c'}"></i></div><b>${a[1]>0?'+':''}${a[1].toFixed(2)}</b></div>`}).join('')+`</div></div>`}
+  if(step===2)return `<div class="stack"><div class="pnl"><h5>Same custom split as the spend model</h5><div style="font-size:14px;line-height:1.6">Train on customers where MOD(customer_id, 5) is not 0 (960 rows). Evaluate on the other 240. Only the label column changed, from future_spend to churned.</div></div></div>`;
+  const bins=10,a=Array(bins).fill(0),b=Array(bins).fill(0);EV.forEach(o=>{const p=predChurn(o.r,o.f,o.m);const k=Math.min(bins-1,Math.floor(p*bins));(o.ch?a:b)[k]++});
+  const mx=Math.max(...a,...b);let h=`<text x="50" y="30" font-size="13" style="fill:#4f8260" font-weight="700">green: stayed</text><text x="170" y="30" font-size="13" style="fill:#c0452a" font-weight="700">coral: churned</text><line x1="50" y1="320" x2="650" y2="320" stroke="#33203f" stroke-width="2"/>`;
+  for(let i=0;i<bins;i++){const x=50+i*60;h+=`<rect x="${x+4}" y="${320-b[i]/mx*240}" width="24" height="${b[i]/mx*240}" fill="#4f8260"/><rect x="${x+30}" y="${320-a[i]/mx*240}" width="24" height="${a[i]/mx*240}" fill="#ec6a4c"/><text x="${x+30}" y="338" text-anchor="middle" font-size="11">${(i/bins).toFixed(1)}</text>`}
+  h+=`<text x="350" y="368" text-anchor="middle" font-size="13" font-weight="700">predicted churn probability (held-out customers)</text>`;
+  return SVG(700,390,h)}
+const OPTS=[
+  ['model_type',"'LOGISTIC_REG'",'Which algorithm to train','A yes or no question: will this customer stop ordering?'],
+  ['input_label_cols',"['churned']",'The column to predict (the label)','churned: 1 = stopped, 0 = still ordering'],
+  ['data_split_method',"'CUSTOM'",'How test rows are chosen','We choose them, so everyone gets the same split'],
+  ['data_split_col',"'is_eval'",'The true/false column that marks them','TRUE = test (every 5th customer), FALSE = train']];
+function rChurnTrain(S,step){
+  if(step>=4)return rSigmoid(S,[0,1,3][step-4]);
+  const tbl=(head,rows)=>`<table class="tbl"><tr>${head.map(c=>`<th>${c}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const demo=[
+    ['Question decides the model',tbl(['question','label looks like','model_type'],[['How much will they spend?','316.36','LINEAR_REG'],['<b>Will they stop ordering?</b>','<b>0 or 1</b>','<b>LOGISTIC_REG</b>']])],
+    ['Features go in, the label is what comes out',tbl(['customer_id','recency_days','frequency','monetary','churned (label)'],[[1,20,14,616,'<b>0</b>'],[2,37,2,126,'<b>1</b>']])],
+    ['Choices for this option',tbl(['value','who picks the test rows'],[['AUTO_SPLIT (default)','BigQuery'],['RANDOM','BigQuery, a fraction you set'],['<b>CUSTOM</b>','<b>you, with a column</b>'],['NO_SPLIT','nobody: all rows train']])],
+    ['MOD(customer_id, 5) = 0 AS is_eval',tbl(['customer_id','is_eval','used for'],[1,2,3,4,5].map(i=>[i,i%5?'FALSE':'<b>TRUE</b>',i%5?'training':'<b>testing</b>']))+'<div class="sm" style="margin-top:8px">All 1,200 customers: 960 train, 240 test.</div>']][step];
+  return `<div class="stack"><div class="grid2">${OPTS.map((o,i)=>`<div class="pnl" style="${i===step?'box-shadow:0 0 0 3px var(--coral) inset':'opacity:.45'}"><h5 style="text-transform:none">${o[0]} = ${o[1]}</h5><div style="font:700 15px/1.3 var(--display)">${o[2]}</div><div class="sm" style="margin-top:4px">${o[3]}</div></div>`).join('')}</div><div class="pnl"><h5 style="text-transform:none">${demo[0]}</h5>${demo[1]}</div></div>`;
+}
+function rClfEval(S,step,rev){
+  const c=X.x.clf,cm=c.cm;
+  if(step===0)return `<div class="stack"><div class="pnl"><h5>Confusion matrix · 240 held-out customers</h5><table class="tbl" style="text-align:center"><tr><th></th><th>predicted stay</th><th>predicted churn</th></tr><tr><td><b>actually stayed</b></td><td style="background:#cfe6d6;text-align:center">${cm[0][0]}<br><small>true negative</small></td><td style="background:#f9ddd5;text-align:center">${cm[0][1]}<br><small>false positive</small></td></tr><tr><td><b>actually churned</b></td><td style="background:#f9ddd5;text-align:center">${cm[1][0]}<br><small>false negative</small></td><td style="background:#cfe6d6;text-align:center">${cm[1][1]}<br><small>true positive</small></td></tr></table></div></div>`;
+  if(step===1){const bars=[['precision',c.precision],['recall',c.recall],['accuracy',c.acc],['f1_score',c.f1],['roc_auc',c.auc]];
+    return `<div class="stack"><div class="pnl"><h5>ML.EVALUATE</h5>`+bars.map(b=>`<div class="wrow"><span>${b[0]}</span><div class="wbar full"><i style="width:${b[1]*100}%;background:${rev&&b[0]==='recall'?'#ec6a4c':'#6a3b7d'}"></i></div><b>${b[1].toFixed(2)}</b></div>`).join('')+`</div></div>`}
+  if(step===2){const W=440,H=400,pts=X.x.roc.map(p=>[60+p[0]*(W-100),H-70-p[1]*(H-120)]);
+    return SVG(W,H,`<rect x="60" y="50" width="${W-100}" height="${H-120}" fill="#fff" stroke="#33203f" stroke-width="2"/><line x1="60" y1="${H-70}" x2="${W-40}" y2="50" stroke="#665f70" stroke-dasharray="5 5"/><path d="${linePath(pts)}" fill="none" stroke="#ec6a4c" stroke-width="4"/><text x="${W/2+20}" y="${H-30}" text-anchor="middle" font-size="13" font-weight="700">false positive rate</text><text x="20" y="${H/2}" transform="rotate(-90 20 ${H/2})" text-anchor="middle" font-size="13" font-weight="700">true positive rate</text><text x="${W-60}" y="${H-100}" text-anchor="end" font-size="18" font-weight="800">AUC ${c.auc.toFixed(2)}</text>`)}
+  const top=ALLR.map(o=>({...o,p:predChurn(o.r,o.f,o.m)})).sort((a,b)=>b.p-a.p||a.id-b.id).slice(0,8);
+  return `<div class="stack"><div class="pnl"><h5>Top of the call list · highest churn probability</h5><table class="tbl"><tr><th>customer_id</th><th>churn_probability</th><th>recency</th><th>frequency</th><th>monetary</th></tr>`+top.map(o=>`<tr class="c1"><td>${o.id}</td><td>${o.p.toFixed(3)}</td><td>${o.r}</td><td>${o.f}</td><td>${o.m}</td></tr>`).join('')+`</table></div></div>`}
+function rCluster(S,step){
+  const W=700,H=420,x=r=>60+r/125*(W-90),y=f=>H-50-f/26*(H-130);
+  if(step>=3){const rows=X.x.km.prof;
+    return `<div class="stack"><div class="pnl"><h5>${step===3?'Profile: averages per centroid':'Profile plus churn rate (joined afterwards)'}</h5><table class="tbl"><tr><th>group</th><th>customers</th><th>avg recency</th><th>avg frequency</th><th>avg monetary</th>${step===4?'<th>churn rate</th>':''}</tr>`+rows.map((r,i)=>`<tr><td><span class="t" style="background:${SEGC[i]};color:#fff">${SEGN[i]}</span></td><td>${r.n}</td><td>${r.rec.toFixed(1)}</td><td>${r.fr.toFixed(1)}</td><td>$${r.mon.toFixed(0)}</td>${step===4?`<td><b>${(r.churn*100).toFixed(0)}%</b></td>`:''}</tr>`).join('')+`</table></div>${step===4?`<div class="pnl"><h5>Suggested play per group</h5><div style="font-size:14px;line-height:1.7"><b style="color:#c0452a">Fading away</b>: win-back offer now, 76% churn.<br><b style="color:#6a3b7d">High-value regulars</b>: loyalty perks, protect the $1.7k average spend.<br><b style="color:#4f8260">Fresh and casual</b>: nudge a second order.</div></div>`:''}</div>`}
+  let h=`<line x1="60" y1="${H-50}" x2="${W-30}" y2="${H-50}" stroke="#33203f" stroke-width="2"/><line x1="60" y1="70" x2="60" y2="${H-50}" stroke="#33203f" stroke-width="2"/><text x="${W/2}" y="${H-14}" text-anchor="middle" font-size="13" font-weight="700">recency_days</text><text x="18" y="${H/2+20}" transform="rotate(-90 18 ${H/2+20})" text-anchor="middle" font-size="13" font-weight="700">frequency</text>`;
+  if(step>=2)h+=`<rect x="60" y="14" width="260" height="30" rx="12" fill="#faeab9"/><text x="190" y="34" text-anchor="middle" font-size="13" font-weight="700">Davies-Bouldin ≈ ${X.x.km.db.toFixed(2)} (lower is better)</text>`;
+  ALLR.forEach(o=>{h+=`<circle cx="${x(o.r)}" cy="${y(o.f)}" r="4.2" fill="${step>=1?SEGC[o.cl]:'#9a8aa8'}" opacity=".7"/>`});
+  if(step>=1)X.x.km.prof.forEach((p,i)=>{h+=`<circle cx="${x(p.rec)}" cy="${y(p.fr)}" r="11" fill="#fff" stroke="${SEGC[i]}" stroke-width="5"/>`});
+  return SVG(W,H,h)}
+function rCard(S,step){
+  const pr=S.steps[step].preset;
+  return `<div class="stack"><div class="pnl"><h5>Customer features</h5>`+[['recency_days',1,125,pr[0],'cr'],['frequency',1,26,pr[1],'cf'],['monetary',50,3200,pr[2],'cm']].map(a=>`<label class="srow"><span>${a[0]}</span><input type="range" id="${a[4]}" min="${a[1]}" max="${a[2]}" value="${a[3]}"><b id="${a[4]}v">${a[3]}</b></label>`).join('')+`</div><div class="tiles" id="cardout"></div><div class="pnl" id="cardact"></div></div>`}
+function bindCard(){
+  const upd=()=>{const r=+$('cr').value,f=+$('cf').value,m=+$('cm').value;$('crv').textContent=r;$('cfv').textContent=f;$('cmv').textContent=m;
+    const sp=Math.max(0,predSpend(r,f,m)),p=predChurn(r,f,m),sg=segOf(r,f,m);
+    $('cardout').innerHTML=T('$'+sp.toFixed(0),'predicted spend, next 90 days')+T((p*100).toFixed(0)+'%','churn probability',p>.6?'q':'good')+`<div class="tile"><b style="font-size:20px;color:${SEGC[sg]}">${SEGN[sg]}</b><span>segment</span></div>`;
+    $('cardact').innerHTML=`<h5>Suggested action</h5><div style="font-size:15px;line-height:1.5">${p>.6?'High churn risk: send a win-back offer now.':p>.4?'Watch closely: a gentle reminder could help.':'Healthy: no action needed, maybe a loyalty nudge.'}</div>`};
+  ['cr','cf','cm'].forEach(i=>$(i).oninput=upd);upd()}
+const SC=ALLR.map(o=>({...o,sp:Math.max(0,predSpend(o.r,o.f,o.m)),p:predChurn(o.r,o.f,o.m),sg:segOf(o.r,o.f,o.m)}));
+function scoreTable(rows){return `<table class="tbl"><tr><th>customer_id</th><th>recency</th><th>frequency</th><th>monetary</th><th>predicted_spend</th><th>churn_prob</th><th>segment</th></tr>`+rows.map(o=>`<tr class="${o.p>.6?'c1':''}"><td>${o.id}</td><td>${o.r}</td><td>${o.f}</td><td>${o.m}</td><td>${o.sp.toFixed(2)}</td><td>${o.p.toFixed(3)}</td><td>${SEGN[o.sg]}</td></tr>`).join('')+`</table>`}
+function rScore(S,step){
+  const r4=SC.slice(0,4);
+  if(step===0)return `<div class="stack"><div class="grid3"><div class="pnl"><h5>CTE spend</h5><table class="tbl"><tr><th>id</th><th>pred. spend</th></tr>${r4.map(o=>`<tr><td>${o.id}</td><td>${o.sp.toFixed(0)}</td></tr>`).join('')}</table></div><div class="pnl"><h5>CTE churn</h5><table class="tbl"><tr><th>id</th><th>churn_prob</th></tr>${r4.map(o=>`<tr><td>${o.id}</td><td>${o.p.toFixed(2)}</td></tr>`).join('')}</table></div><div class="pnl"><h5>CTE seg</h5><table class="tbl"><tr><th>id</th><th>segment</th></tr>${r4.map(o=>`<tr><td>${o.id}</td><td>${o.sg+1}</td></tr>`).join('')}</table></div></div><div class="pnl"><h5>Each model scores the same 1,200 rows</h5><div style="font-size:14px">Three small tables keyed by customer_id.</div></div></div>`;
+  if(step===1)return `<div class="stack"><div class="pnl"><h5>JOIN ... USING (customer_id)</h5><div style="font-size:14px;line-height:1.6">spend <b>⨝</b> churn <b>⨝</b> seg <b>⨝</b> customers_rfm<br>= one row per customer with every answer side by side</div></div><div class="pnl"><h5>customer_scorecard (preview)</h5>${scoreTable(SC.slice(0,4))}</div></div>`;
+  return `<div class="stack"><div class="pnl"><h5>customer_scorecard · rows at churn risk above 0.6 highlighted</h5>${scoreTable(SC.slice(0,10))}</div></div>`;
+}
+function rPrio(S,step){
+  if(step===0){const o=SC[6];return `<div class="stack"><div class="pnl"><h5>value_at_risk = monetary × churn_prob</h5><div style="font-size:14px;line-height:1.7">Customer 7: monetary <b>$969</b>, churn_prob <b>${o.p.toFixed(2)}</b> → value at risk <b>$${Math.round(o.m*o.p)}</b><br>Customer 6: monetary <b>$152</b>, churn_prob <b>${SC[5].p.toFixed(2)}</b> → value at risk <b>$${Math.round(SC[5].m*SC[5].p)}</b></div></div><div class="tiles">${T('$'+Math.round(o.m*o.p),'customer 7','q')}${T('$'+Math.round(SC[5].m*SC[5].p),'customer 6')}${T((o.m*o.p/(SC[5].m*SC[5].p)).toFixed(0)+'×','difference')}</div></div>`}
+  if(step===1){const top=SC.filter(o=>o.p>.6).map(o=>({...o,v:o.m*o.p})).sort((a,b)=>b.v-a.v).slice(0,10);const mx=top[0].v;
+    return `<div class="stack"><div class="pnl"><h5>Top 10 by value at risk</h5>`+top.map(o=>`<div class="wrow"><span>#${o.id}</span><div class="wbar full"><i style="width:${o.v/mx*100}%;background:#ec6a4c"></i></div><b>$${Math.round(o.v)} · p ${o.p.toFixed(2)}</b></div>`).join('')+`</div></div>`}
+  const rows=[0,1,2].map(k=>{const a=SC.filter(o=>o.sg===k);return {k,hi:a.filter(o=>o.p>.6).length,v:a.reduce((s,o)=>s+o.m*o.p,0)}});
+  return `<div class="stack"><div class="pnl"><h5>By segment</h5><table class="tbl"><tr><th>segment</th><th>high_risk_customers</th><th>value_at_risk</th></tr>`+rows.map(r=>`<tr><td><span class="t" style="background:${SEGC[r.k]};color:#fff">${SEGN[r.k]}</span></td><td>${r.hi}</td><td>$${Math.round(r.v).toLocaleString()}</td></tr>`).join('')+`</table></div><div class="pnl"><h5>Decision</h5><div style="font-size:14px;line-height:1.6">Put the retention budget where value at risk is highest, then tailor the offer to the segment.</div></div></div>`}
+function rRecap(S,step){
+  const c=X.x;
+  if(step===0)return `<div class="stack"><div class="grid3"><div class="pnl"><h5>spend_model</h5><b class="big">$${c.reg.mae.toFixed(0)}</b><div class="sm">mean absolute error<br>R² ${c.reg.r2.toFixed(2)}</div></div><div class="pnl"><h5>churn_model</h5><b class="big">${c.clf.auc.toFixed(2)}</b><div class="sm">ROC AUC<br>recall ${c.clf.recall.toFixed(2)}</div></div><div class="pnl"><h5>customer_segments</h5><b class="big">3</b><div class="sm">groups<br>risk group at 76% churn</div></div></div><div class="pnl"><h5>scorecard</h5><div style="font-size:14px">customer_scorecard joins all three, one row per customer.</div></div></div>`;
+  if(step===1)return `<div class="stack">`+['The data is synthetic: formulas tie past behaviour to future outcomes, so results are teachable, not real-world accuracy.','We scored rows that were part of model development. Real projects need a time-based holdout.','Models are simple baselines. Always compare with a naive rule before trusting one.','Training and queries can incur cost. Check BigQuery and BigQuery ML pricing first.'].map(t=>`<div class="pnl" style="font-size:14px;line-height:1.5">${t}</div>`).join('')+`</div>`;
+  if(step===2)return `<div class="grid2" style="width:100%">`+[['Forecasting','ARIMA_PLUS for orders per day'],['Better models','boosted trees and hyperparameter tuning'],['TRANSFORM','feature prep stored inside the model'],['Gemini in SQL','remote models for text and reviews']].map(a=>`<div class="pnl"><h5>${a[0]}</h5><div style="font-size:14px;line-height:1.5">${a[1]}</div></div>`).join('')+`</div>`;
+  return `<div class="stack"><div class="pnl warn"><h5>Before you run DROP SCHEMA</h5><div style="font-size:14px;line-height:1.6">Check you are in the right project. Check shopsmart_ml is your dedicated demo dataset. DROP SCHEMA ... CASCADE deletes every table and model inside it.</div></div></div>`}
+const R={graph:rGraph,data:rData,gen:rGen,checks:rChecks,explore:rExplore,split:rSplit,regEval:rRegEval,churnTrain:rChurnTrain,clfEval:rClfEval,cluster:rCluster,card:rCard,score:rScore,prio:rPrio,recap:rRecap};
+
+// ---------- app ----------
+const $=id=>document.getElementById(id);
+let si=0,sp=0,rev=false,secs=0,timer=null,navFromHash=false;
+const total=ST.reduce((a,s)=>a+s.m,0);
+const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+function drawClock(){$('clock').innerHTML='<b>'+fmt(secs)+'</b> / '+fmt(total*60)+(timer?'':' ⏸')}
+function startClock(){if(timer)return;timer=setInterval(()=>{secs++;drawClock()},1000);drawClock()}
+function render(){
+  const S=ST[si],step=S.steps[sp];
+  $('act').textContent=S.act;
+  $('kick').textContent=`Stage ${si+1} of ${ST.length} · ${S.k} · about ${S.m} min`;
+  $('title').textContent=S.t;$('lede').textContent=S.lede;
+  const st=$('step');st.style.animation='none';void st.offsetWidth;st.style.animation='';
+  st.innerHTML=`<div class="n">STEP ${sp+1} OF ${S.steps.length}</div><div class="cap">${step.c}</div><div class="say">${step.say}</div>`;
+  const any=S.code.marks.some(m=>m.includes(sp));$('code').classList.toggle('plain',!any);$('code').innerHTML=S.code.lines.map((l,i)=>`<span class="ln${S.code.marks[i].includes(sp)?' on':''}">${hl(l)||' '}</span>`).join('');
+  const on=$('code').querySelector('.ln.on');if(on){const c=$('code');c.scrollTop=Math.max(0,on.offsetTop-c.clientHeight/3)}
+  drawStage();drawViz();drawQuiz();
+  $('ticks').innerHTML=ST.map((s,i)=>`<button class="tick${i<si?' done':''}${i===si?' cur':''}" data-i="${i}" title="${i+1}. ${s.t}" aria-label="stage ${i+1}"></button>`).join('');
+  $('dots').innerHTML=S.steps.map((s,i)=>`<button class="dot${i===sp?' on':i<sp?' past':''}" data-s="${i}" aria-label="step ${i+1}"></button>`).join('');
+  $('prev').disabled=si===0&&sp===0;$('next').disabled=si===ST.length-1&&sp===S.steps.length-1&&(!step.q||rev);
+  const h='stage-'+(si+1);if(location.hash!=='#'+h){navFromHash=true;location.hash=h}
+}
+function drawStage(){const S=ST[si];$('stage').innerHTML=R[S.r](S,sp+(S.off||0),rev);if(S.r==='card')bindCard()}
+function drawQuiz(){const q=ST[si].steps[sp].q,box=$('qz');
+  if(!q){box.hidden=true;return}
+  box.hidden=false;
+  box.innerHTML=`<h6>Predict, then reveal</h6><p>${q.q}</p><div class="opts">`+q.o.map((o,i)=>`<button class="opt" data-o="${i}">${o}</button>`).join('')+`</div><div class="why" id="why"></div>`;
+  if(rev)reveal(q.pick!==undefined?q.pick:q.a,true)}
+function reveal(pick,quiet){const q=ST[si].steps[sp].q;q.pick=pick;rev=true;
+  document.querySelectorAll('.opt').forEach((b,i)=>{const c=i===q.a?'ok':(i===pick?'no':'');if(c)b.classList.add(c);b.disabled=true});
+  $('why').textContent=(pick===q.a?'Correct. ':'Not quite. ')+q.why;
+  if(!quiet){drawStage();$('next').disabled=si===ST.length-1&&sp===ST[si].steps.length-1&&false}}
+function next(){startClock();const S=ST[si],step=S.steps[sp];
+  if(step.q&&!rev){reveal(step.q.a);return}
+  rev=false;
+  if(sp<S.steps.length-1)sp++;else if(si<ST.length-1){si++;sp=0}
+  render()}
+function prev(){rev=false;if(sp>0)sp--;else if(si>0){si--;sp=ST[si].steps.length-1}
+  const q=ST[si].steps[sp].q;if(q&&q.pick!==undefined)rev=true;render()}
+function go(i){rev=false;si=i;sp=0;render()}
+function copyText(t,btn){const done=()=>{const o=btn.dataset.o||btn.textContent;btn.dataset.o=o;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1400)};
+  const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()};
+  try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}}
+$('copy').onclick=e=>copyText(ST[si].code.lines.join('\n'),e.currentTarget);
+const stmts=s=>s.code.lines.join('\n').split(/\n\s*\n/);
+function kitHtml(){return ST.map((s,i)=>s.run?stmts(s).map((q,j,a)=>`<div class="kit"><div class="kh"><div><b>Stage ${i+1}${a.length>1?'.'+(j+1):''}</b> ${s.t}</div><button class="btn" data-k="${i}" data-j="${j}">Copy</button></div><pre class="code kc">${q.split('\n').map(l=>hl(l)||' ').join('\n')}</pre></div>`).join(''):'').join('')}
+$('kitbtn').onclick=()=>{$('kit').classList.add('show')};
+$('kit').onclick=e=>{if(e.target===$('kit'))$('kit').classList.remove('show');const b=e.target.closest('button[data-k]');if(b)copyText(stmts(ST[+b.dataset.k])[+b.dataset.j],b);if(e.target.id==='kitall')copyText(ST.map((s,i)=>s.run&&!s.noall?'-- ===== Stage '+(i+1)+': '+s.t+' =====\n'+s.code.lines.join('\n'):'').filter(Boolean).join('\n\n'),e.target)};
+$('kitlist').innerHTML=kitHtml();
+$('next').onclick=next;$('prev').onclick=prev;
+$('qz').onclick=e=>{const b=e.target.closest('.opt');if(b&&!rev){startClock();reveal(+b.dataset.o)}};
+$('ticks').onclick=e=>{const b=e.target.closest('.tick');if(b)go(+b.dataset.i)};
+$('dots').onclick=e=>{const b=e.target.closest('.dot');if(b){rev=false;sp=+b.dataset.s;const q=ST[si].steps[sp].q;if(q&&q.pick!==undefined)rev=true;render()}};
+$('clock').onclick=()=>{if(timer){clearInterval(timer);timer=null;drawClock()}else startClock()};
+function notes(){document.body.classList.toggle('notes');$('nbtn').textContent='Notes: '+(document.body.classList.contains('notes')?'on':'off')}
+$('nbtn').onclick=notes;
+function overview(s){$('ov').classList.toggle('show',s)}
+$('ovbtn').onclick=()=>overview(true);
+$('ov').onclick=e=>{if(e.target===$('ov'))overview(false)};
+$('ovh').textContent=ST.length+' stages · about '+total+' minutes';
+$('ovg').innerHTML=ST.map((s,i)=>`<button class="ovi" data-i="${i}"><b>${String(i+1).padStart(2,'0')} · ${s.m} MIN</b><span>${s.t}</span><small>${s.k}</small>${VIZ[i+1]?'<em>BigQuery chart</em>':''}</button>`).join('');
+$('ovg').onclick=e=>{const b=e.target.closest('.ovi');if(b){overview(false);go(+b.dataset.i)}};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Escape'){overview(false);$('kit').classList.remove('show');return}if(document.querySelector('.ov.show'))return;
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();next()}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev()}
+  else if(e.key==='n'||e.key==='N')notes();
+  else if(e.key==='o'||e.key==='O')overview(!$('ov').classList.contains('show'));
+  else if(e.key==='Escape')overview(false);
+  else if(e.key==='ArrowDown'){e.preventDefault();if(si<ST.length-1)go(si+1)}
+  else if(e.key==='ArrowUp'){e.preventDefault();if(si>0)go(si-1)}});
+addEventListener('hashchange',()=>{if(navFromHash){navFromHash=false;return}const m=/^#stage-(\d+)$/.exec(location.hash);if(m){const i=+m[1]-1;if(i>=0&&i<ST.length)go(i)}});
+(function(){const m=/^#stage-(\d+)$/.exec(location.hash);if(m){const i=+m[1]-1;if(i>=0&&i<ST.length)si=i}drawClock();render()})();
+</script>
+</body>
+</html>
