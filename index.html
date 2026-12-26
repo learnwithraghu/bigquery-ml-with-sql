@@ -278,18 +278,29 @@ OPTIONS (location = 'US'); §1`),
  lede:'One row per customer snapshot. Features describe the customer on 1 January 2026. Labels describe what happened in the next 90 days.',
  r:'data',
  code:code(`CREATE OR REPLACE TABLE shopsmart_ml.customers_rfm ( §2
-  customer_id   INT64,
-  recency_days  INT64,   -- days since last order §0
-  frequency     INT64,   -- number of orders §0
-  monetary      NUMERIC, -- total spend, $ §0
-  future_spend  NUMERIC, -- spend in the next 90 days §1
-  churned       INT64    -- 1 = stopped ordering §1
+  customer_id   INT64   NOT NULL §3
+    OPTIONS (description = 'Unique customer identifier. One row per customer.'), §3
+  recency_days  INT64   NOT NULL §0
+    OPTIONS (description = 'Feature: days since the last order, as of 2026-01-01.'), §0,3
+  frequency     INT64   NOT NULL §0
+    OPTIONS (description = 'Feature: number of orders up to 2026-01-01.'), §0,3
+  monetary      NUMERIC NOT NULL §0
+    OPTIONS (description = 'Feature: total spend in USD up to 2026-01-01.'), §0,3
+  future_spend  NUMERIC NOT NULL §1
+    OPTIONS (description = 'Label: spend in USD in the 90 days from 2026-01-01.'), §1,3
+  churned       INT64   NOT NULL §1
+    OPTIONS (description = 'Label: 1 = placed no order in those 90 days, 0 = still ordering.'), §1,3
+  PRIMARY KEY (customer_id) NOT ENFORCED §3
+)
+OPTIONS ( §3
+  description = 'ShopSmart customer snapshot on 2026-01-01: RFM features and 90-day outcomes. Synthetic data.' §3
 );`),
  steps:[
   {c:'Three feature columns we know today',say:'recency_days, frequency and monetary are known on the snapshot date. These are the inputs to every model.'},
   {c:'Two label columns from the future',say:'future_spend is a number (regression label). churned is 0 or 1 (classification label). Clustering uses no label at all.'},
   {c:'Why two different dates?',say:'Features on 1 January, labels from the 90 days that follow. If a feature looked into the future we would be cheating and the model would look better than it really is.',
-   q:{q:'Why keep features and labels on different dates?',o:['To make the table smaller','So the model learns from the past to predict the future, with no peeking','Because BigQuery requires two timestamps'],a:1,why:'A model that sees outcome information while training scores well on paper and fails in real life. Separating the dates keeps the exercise honest.'}}]},
+   q:{q:'Why keep features and labels on different dates?',o:['To make the table smaller','So the model learns from the past to predict the future, with no peeking','Because BigQuery requires two timestamps'],a:1,why:'A model that sees outcome information while training scores well on paper and fails in real life. Separating the dates keeps the exercise honest.'}},
+  {c:'Describe the table and every column',say:'Best practice: the meaning lives with the data, so nobody has to guess what monetary or churned means. NOT NULL guarantees every row is complete. BigQuery does not enforce a primary key, it only records it, so we still check for duplicates later. Show the Schema and Details tabs of the table.'}]},
 
 {act:'Act II · Demo: build the data',t:'Load 1,200 customers',k:'Demo 3 · INSERT',m:1,run:true,
  lede:'Paste and run this once. It fills the table with 1,200 synthetic customers, each with recency, frequency, spend, and what happened next.',
@@ -679,6 +690,8 @@ function rowsTable(rows){
   rows.map(r=>`<tr class="${r[5]?'c1':''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4].toFixed(2)}</td><td>${r[5]}</td></tr>`).join('')+`</table>`;
 }
 function rData(S,step){
+  if(step===3){const D2=[['customer_id','Unique customer identifier'],['recency_days','Feature: days since the last order'],['frequency','Feature: number of orders'],['monetary','Feature: total spend in USD'],['future_spend','Label: spend in the next 90 days'],['churned','Label: 1 = stopped, 0 = still ordering']];
+    return `<div class="stack"><div class="pnl"><h5>Table description</h5><div style="font-size:14px;line-height:1.5">ShopSmart customer snapshot on 2026-01-01: RFM features and 90-day outcomes. Synthetic data.</div></div><div class="pnl"><h5>Column descriptions · visible in the Schema tab</h5><table class="tbl"><tr><th>column</th><th>description</th></tr>${D2.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div></div>`}
   if(step<2){
     const F=[['customer_id','INT64','row key',''],['recency_days','INT64','days since last order','feat'],['frequency','INT64','number of orders','feat'],['monetary','NUMERIC','total spend, $','feat'],['future_spend','NUMERIC','spend, next 90 days','lab2'],['churned','INT64','1 = stopped ordering','lab2']];
     return `<div class="stack"><div class="fields">`+F.map(f=>`<div class="fld ${f[3]}" style="opacity:${step===0&&f[3]==='lab2'?.2:step===1&&f[3]==='feat'?.5:1}"><span class="ty">${f[1]}</span><b>${f[0]}</b><small>${f[2]}</small></div>`).join('')+`</div><div class="pnl"><h5>${step===0?'Known today: model inputs':'Known only after 90 days: labels'}</h5><div style="font-size:14px;line-height:1.5">${step===0?'recency_days, frequency and monetary describe behaviour up to 1 January 2026.':'future_spend feeds regression. churned feeds classification. Clustering ignores both.'}</div></div></div>`;}

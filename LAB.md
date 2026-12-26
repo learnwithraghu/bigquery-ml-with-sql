@@ -37,18 +37,39 @@ OPTIONS (location = 'US');
 
 ```sql
 CREATE OR REPLACE TABLE shopsmart_ml.customers_rfm (
-  customer_id   INT64,
-  recency_days  INT64,   -- days since last order
-  frequency     INT64,   -- number of orders
-  monetary      NUMERIC, -- total spend, $
-  future_spend  NUMERIC, -- spend in the next 90 days
-  churned       INT64    -- 1 = stopped ordering
+  customer_id   INT64   NOT NULL
+    OPTIONS (description = 'Unique customer identifier. One row per customer.'),
+  recency_days  INT64   NOT NULL
+    OPTIONS (description = 'Feature: days since the last order, as of 2026-01-01.'),
+  frequency     INT64   NOT NULL
+    OPTIONS (description = 'Feature: number of orders up to 2026-01-01.'),
+  monetary      NUMERIC NOT NULL
+    OPTIONS (description = 'Feature: total spend in USD up to 2026-01-01.'),
+  future_spend  NUMERIC NOT NULL
+    OPTIONS (description = 'Label: spend in USD in the 90 days from 2026-01-01.'),
+  churned       INT64   NOT NULL
+    OPTIONS (description = 'Label: 1 = placed no order in those 90 days, 0 = still ordering.'),
+  PRIMARY KEY (customer_id) NOT ENFORCED
+)
+OPTIONS (
+  description = 'ShopSmart customer snapshot on 2026-01-01: RFM features and 90-day outcomes. Synthetic data.'
 );
 ```
 
 **You should see:** A new table `customers_rfm` with six columns and no rows.
 
 **What it means:** Three **features** (recency, frequency, monetary) are what we know on 1 January 2026. Two **labels** (future_spend, churned) are what happened in the next 90 days.
+
+**Best practices in this statement**
+
+| Practice | Why |
+|---|---|
+| Table `description` | Anyone opening the table knows what one row is and where it came from. |
+| Column `description` | States the meaning, unit and date of each value, and whether it is a feature or a label. |
+| `NOT NULL` | BigQuery rejects incomplete rows, so models never train on missing values here. |
+| `PRIMARY KEY ... NOT ENFORCED` | Documents the key and can help query planning. BigQuery does **not** block duplicates, so step 4 still checks. |
+
+Open the table in Explorer: **Schema** shows the column descriptions, **Details** shows the table description.
 
 ### 3. Load 1,200 customers
 
