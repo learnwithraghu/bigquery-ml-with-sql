@@ -10,21 +10,21 @@ A one-hour introductory class: one fictional store (**ShopSmart**), one table, t
 
 ## Files
 
-- [index.html](index.html): the slides. Open in a browser. Arrow keys move, `N` shows speaker notes, `O` lists the slides, **SQL kit** copies each statement.
+- [index.html](index.html): the slides. Open in a browser. Arrow keys move, `N` shows speaker notes, `F` goes full screen, `O` lists the slides, **SQL kit** copies each statement.
 - [LAB.md](LAB.md): every query in order, with expected output and a plain explanation. Use it to rehearse and to teach the demo.
 
 ## Agenda
 
 | Minutes | Topic | Slides |
 |---|---|---|
-| 0 to 7 | The problem, why SQL, the four-step recipe | 1 to 4 |
-| 7 to 19 | Build and check the data | 5 to 9 |
-| 19 to 26 | Regression and reading the model page | 10 to 12 |
-| 26 to 31 | Classification | 13, 14 |
-| 31 to 35 | Clustering | 15, 16 |
-| 35 to 43 | Combine the models | 17 to 19 |
-| 43 to 46 | Warm-start training | 20 |
-| 46 to 50 | Production, recap, cleanup | 21, 22 |
-| 50 to 60 | Questions and waiting for jobs to finish | |
+| 0 to 8 | Welcome, ShopSmart, why SQL, the four-step recipe | 1 to 6 |
+| 8 to 20 | Build and check the data | 7 to 11 |
+| 20 to 27 | Regression and reading the model page | 12 to 14 |
+| 27 to 32 | Classification | 15, 16 |
+| 32 to 36 | Clustering | 17, 18 |
+| 36 to 44 | Combine the models | 19 to 21 |
+| 44 to 47 | Warm-start training | 22 |
+| 47 to 51 | Production, recap, cleanup | 23, 24 |
+| 51 to 60 | Questions and waiting for jobs to finish | |
 
 Run the whole lab once before class, so you know how long training takes and can compare your numbers with the expected ones. You need a Google Cloud project with billing enabled.

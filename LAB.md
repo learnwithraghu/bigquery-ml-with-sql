@@ -15,11 +15,11 @@ Paste each block into **BigQuery Studio**, run it, and compare with **You should
 
 ---
 
-## Part 1: the data (slides 5 to 9)
+## Part 1: the data (slides 7 to 11)
 
 ### 1. Create the dataset
 
-`slide 5`
+`slide 7`
 
 ```sql
 -- Runs in your default project. Change the location if you need to.
@@ -33,7 +33,7 @@ OPTIONS (location = 'US');
 
 ### 2. Create the empty table
 
-`slide 6`
+`slide 8`
 
 ```sql
 CREATE OR REPLACE TABLE shopsmart_ml.customers_rfm (
@@ -73,7 +73,7 @@ Open the table in Explorer: **Schema** shows the column descriptions, **Details*
 
 ### 3. Load 1,200 customers
 
-`slide 7`
+`slide 9`
 
 ```sql
 INSERT INTO shopsmart_ml.customers_rfm
@@ -110,7 +110,7 @@ FROM outcomes;
 
 ### 4. Check the data
 
-`slide 8`
+`slide 10`
 
 ```sql
 SELECT
@@ -133,7 +133,7 @@ FROM shopsmart_ml.customers_rfm;
 
 ### 5. Look at real rows
 
-`slide 8`
+`slide 10`
 
 ```sql
 SELECT * FROM shopsmart_ml.customers_rfm
@@ -155,7 +155,7 @@ ORDER BY customer_id LIMIT 10;
 
 ### 6. Compare leavers with stayers
 
-`slide 9`
+`slide 11`
 
 ```sql
 SELECT
@@ -181,13 +181,13 @@ ORDER BY churned;
 
 ---
 
-## Part 2: regression, "how much will they spend?" (slides 10 to 12)
+## Part 2: regression, "how much will they spend?" (slides 12 to 14)
 
 The label is a **number**, so the model type is `LINEAR_REG`.
 
 ### 7. Train the spend model
 
-`slide 10`
+`slide 12`
 
 ```sql
 CREATE OR REPLACE MODEL shopsmart_ml.spend_model
@@ -210,7 +210,7 @@ These `OPTIONS` are explained line by line under step 11.
 
 ---
 
-## Reading the model page (slide 11)
+## Reading the model page (slide 13)
 
 After step 7, open Explorer → `shopsmart_ml` → **Models** and click the model.
 
@@ -244,7 +244,7 @@ The spend model may show only one iteration, because linear regression on small 
 
 ### 8. See what it learned
 
-`slide 12`
+`slide 14`
 
 ```sql
 SELECT * FROM ML.WEIGHTS(MODEL shopsmart_ml.spend_model);
@@ -265,7 +265,7 @@ SELECT * FROM ML.WEIGHTS(MODEL shopsmart_ml.spend_model);
 
 ### 9. Evaluate it
 
-`slide 12`
+`slide 14`
 
 ```sql
 SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.spend_model);
@@ -277,7 +277,7 @@ SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.spend_model);
 
 ### 10. Predict
 
-`slide 12`
+`slide 14`
 
 ```sql
 SELECT
@@ -305,13 +305,13 @@ LIMIT 20;
 
 ---
 
-## Part 3: classification, "will they stop ordering?" (slides 13 and 14)
+## Part 3: classification, "will they stop ordering?" (slides 15 and 16)
 
 The label is **yes or no**, so the model type is `LOGISTIC_REG`. Only the model type and label change from Part 2.
 
 ### 11. Train the churn model
 
-`slide 13`
+`slide 15`
 
 ```sql
 CREATE OR REPLACE MODEL shopsmart_ml.churn_model
@@ -343,7 +343,7 @@ FROM shopsmart_ml.customers_rfm;
 
 ### 12. See what it learned
 
-`slide 13`
+`slide 15`
 
 ```sql
 SELECT * FROM ML.WEIGHTS(MODEL shopsmart_ml.churn_model,
@@ -358,7 +358,7 @@ SELECT * FROM ML.WEIGHTS(MODEL shopsmart_ml.churn_model,
 
 ### 13. Confusion matrix
 
-`slide 14`
+`slide 16`
 
 ```sql
 SELECT * FROM ML.CONFUSION_MATRIX(MODEL shopsmart_ml.churn_model);
@@ -377,7 +377,7 @@ SELECT * FROM ML.CONFUSION_MATRIX(MODEL shopsmart_ml.churn_model);
 
 ### 14. Evaluate it
 
-`slide 14`
+`slide 16`
 
 ```sql
 SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model);
@@ -391,7 +391,7 @@ SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model);
 
 ### 15. ROC curve (optional)
 
-`slide 14`
+`slide 16`
 
 ```sql
 SELECT * FROM ML.ROC_CURVE(MODEL shopsmart_ml.churn_model);
@@ -405,7 +405,7 @@ SELECT * FROM ML.ROC_CURVE(MODEL shopsmart_ml.churn_model);
 
 ### 16. The retention call list
 
-`slide 14`
+`slide 16`
 
 ```sql
 SELECT
@@ -429,13 +429,13 @@ LIMIT 20;
 
 ---
 
-## Part 4: clustering, "who behaves alike?" (slides 15 and 16)
+## Part 4: clustering, "who behaves alike?" (slides 17 and 18)
 
 There is **no label**. `KMEANS` finds groups on its own.
 
 ### 17. Train the segments
 
-`slide 15`
+`slide 17`
 
 ```sql
 CREATE OR REPLACE MODEL shopsmart_ml.customer_segments
@@ -455,7 +455,7 @@ FROM shopsmart_ml.customers_rfm;
 
 ### 18. Evaluate it
 
-`slide 15`
+`slide 17`
 
 ```sql
 SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.customer_segments);
@@ -469,7 +469,7 @@ SELECT * FROM ML.EVALUATE(MODEL shopsmart_ml.customer_segments);
 
 ### 19. Profile the groups
 
-`slide 16`
+`slide 18`
 
 ```sql
 SELECT
@@ -501,11 +501,11 @@ ORDER BY centroid_id;
 
 ---
 
-## Part 5: put the three together (slides 17 to 19)
+## Part 5: put the three together (slides 19 to 21)
 
 ### 20. One customer: spend
 
-`slide 17`
+`slide 19`
 
 ```sql
 -- spend
@@ -519,7 +519,7 @@ SELECT * FROM ML.PREDICT(MODEL shopsmart_ml.spend_model,
 
 ### 21. One customer: churn
 
-`slide 17`
+`slide 19`
 
 ```sql
 -- churn risk
@@ -533,7 +533,7 @@ SELECT * FROM ML.PREDICT(MODEL shopsmart_ml.churn_model,
 
 ### 22. One customer: segment
 
-`slide 17`
+`slide 19`
 
 ```sql
 -- segment
@@ -547,7 +547,7 @@ SELECT * FROM ML.PREDICT(MODEL shopsmart_ml.customer_segments,
 
 ### 23. Build the scorecard
 
-`slide 18`
+`slide 20`
 
 ```sql
 CREATE OR REPLACE TABLE shopsmart_ml.customer_scorecard AS
@@ -583,7 +583,7 @@ JOIN seg USING (customer_id);
 
 ### 24. View the scorecard
 
-`slide 18`
+`slide 20`
 
 ```sql
 SELECT * FROM shopsmart_ml.customer_scorecard ORDER BY customer_id LIMIT 10;
@@ -602,7 +602,7 @@ SELECT * FROM shopsmart_ml.customer_scorecard ORDER BY customer_id LIMIT 10;
 
 ### 25. Who to call first
 
-`slide 19`
+`slide 21`
 
 ```sql
 -- value at risk = lifetime spend x churn probability
@@ -624,7 +624,7 @@ LIMIT 10;
 
 ### 26. Where is the money at risk?
 
-`slide 19`
+`slide 21`
 
 ```sql
 -- How big is the problem per segment?
@@ -649,7 +649,7 @@ GROUP BY segment ORDER BY segment;
 
 ---
 
-## Part 6: warm-start training (slide 20)
+## Part 6: warm-start training (slide 22)
 
 Normally `CREATE OR REPLACE MODEL` starts from zero. With `warm_start = TRUE` it starts from the weights the model **already has** and keeps learning. Use it when new data arrives, or when a model needs more training. The model type, label and training columns must stay the same. It works on a separate model, `churn_model_warm`, so your results from earlier steps do not change.
 
@@ -657,7 +657,7 @@ Normally `CREATE OR REPLACE MODEL` starts from zero. With `warm_start = TRUE` it
 
 ### 27. Train briefly, on purpose
 
-`slide 20`
+`slide 22`
 
 ```sql
 CREATE OR REPLACE MODEL shopsmart_ml.churn_model_warm
@@ -680,7 +680,7 @@ FROM shopsmart_ml.customers_rfm;
 
 ### 28. Read the training history
 
-`slide 20`
+`slide 22`
 
 ```sql
 SELECT
@@ -707,7 +707,7 @@ ORDER BY step;
 
 ### 29. Warm start: continue training
 
-`slide 20`
+`slide 22`
 
 ```sql
 CREATE OR REPLACE MODEL shopsmart_ml.churn_model_warm
@@ -742,7 +742,7 @@ FROM shopsmart_ml.customers_rfm;
 
 ### 30. Did it improve?
 
-`slide 20`
+`slide 22`
 
 ```sql
 SELECT roc_auc, accuracy, log_loss
@@ -755,11 +755,11 @@ FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model_warm);
 
 ---
 
-## Part 7: wrap up (slides 21 and 22)
+## Part 7: wrap up (slides 23 and 24)
 
 ### 31. Retrain safely (optional)
 
-`slide 21`
+`slide 23`
 
 ```sql
 -- 1. Retrain into a candidate model (schedule this)
@@ -777,7 +777,7 @@ FROM shopsmart_ml.customers_rfm;
 
 ### 32. Quality gate (optional)
 
-`slide 21`
+`slide 23`
 
 ```sql
 -- 2. Quality gate: promote to churn_model only if this passes
@@ -791,7 +791,7 @@ FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model_candidate);
 
 ### 33. Clean up
 
-`slide 22`
+`slide 24`
 
 ```sql
 -- CLEAN UP when you are finished. This deletes EVERYTHING in the dataset.
