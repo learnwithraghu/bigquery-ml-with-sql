@@ -263,7 +263,7 @@ REMOTE MODEL        -- call Vertex AI, optional §4`),
  lede:'Open BigQuery Studio and paste the SQL. Everything runs in your default project, so there is no project ID to type. Our dataset is shopsmart_ml.',
  r:'graph',h:440,
  nodes:[N('p',20,160,150,110,'Your project','the default one\nin the console','plum',0),N('d',300,160,190,110,'Dataset\nshopsmart_ml','one dedicated\nplace for the demo','moss',1),
-  N('t',570,30,170,80,'customers_rfm','table · stage 6','butter',2),N('m1',570,150,170,70,'spend_model','model · stage 10','ghost',3),N('m2',570,240,170,70,'churn_model','model · stage 12','ghost',3),N('m3',570,330,170,70,'customer_segments','model · stage 14','ghost',3)],
+  N('t',570,30,170,80,'customers_rfm','table · stage 6','butter',2),N('m1',570,150,170,70,'spend_model','model · stage 10','ghost',3),N('m2',570,240,170,70,'churn_model','model · stage 13','ghost',3),N('m3',570,330,170,70,'customer_segments','model · stage 15','ghost',3)],
  edges:[E('p','d','create',1),E('d','t','',2),E('d','m1','',3),E('d','m2','',3),E('d','m3','',3)],
  code:code(`-- Runs in your default project. Change the location if you need to. §0
 CREATE SCHEMA IF NOT EXISTS shopsmart_ml §1
@@ -392,6 +392,22 @@ FROM shopsmart_ml.customers_rfm;`),
   {c:'Hold out every fifth customer',say:'MOD(customer_id, 5) = 0 is true for ids 5, 10, 15 and so on. Those rows are reserved to test the model. The rule is deterministic so everyone gets the same split.'},
   {c:'Tell BigQuery to respect our split',say:'CUSTOM split with is_eval: TRUE rows evaluate, FALSE rows train. 960 train, 240 evaluate.'},
   {c:'One statement trains the model',say:'When the job finishes, spend_model appears under the dataset in Explorer. CREATE OR REPLACE overwrites any earlier model with the same name.'}]},
+
+{act:'Act III · Demo: three models',t:'Read the model page',k:'Training, evaluation, inference',m:2,
+ lede:'The model now sits under your dataset in Explorer. Click it. These are the words you will meet there.',
+ r:'page',
+ code:code(`-- Explorer → shopsmart_ml → Models → click a model §0
+--   Details · Training · Evaluation · Schema §0
+-- Training   : loss, evaluation loss, duration, learn rate §1
+-- Evaluation : how good is it on rows it never saw? §2
+-- Inference  : using the model, ML.PREDICT §2
+-- Warm start : continue training from the current weights §3
+-- Registry   : model_registry = 'VERTEX_AI' (optional) §3`),
+ steps:[
+  {c:'A model has its own page',say:'Details is the ID card: type, creation time and options. Training shows how learning went. Evaluation shows how good it is. Schema lists what goes in and what comes out.'},
+  {c:'Training: loss, duration, learn rate',say:'The model learns in rounds called iterations: guess, measure the error, adjust. Loss is that error, lower is better. Evaluation loss is the same measure on the held-back rows. Duration is the time per round. Learn rate is the step size; BigQuery picks it. The spend model may show only one iteration, because it can be solved in one calculation.'},
+  {c:'Evaluation and inference',say:'Evaluation is the exam: unseen customers, known answers. Inference is the job: new customers, unknown answers. ML.PREDICT is inference.'},
+  {c:'Warm start and Model Registry',say:'Warm start resumes training instead of starting from zero; we try it later. The Vertex AI Model Registry is a catalogue of models and versions, from which a model can be deployed for real-time use. BigQuery ML models are added only if you ask for it.'}]},
 
 {act:'Act III · Demo: three models',t:'Does the spend model work?',k:'Regression · evaluate and predict',m:3,run:true,
  lede:'Numbers shown come from a BigQuery run of this same SQL. Yours may differ slightly.',
@@ -589,7 +605,7 @@ GROUP BY segment ORDER BY segment; §2`),
  steps:[
   {c:'Define value at risk',say:'Lifetime spend times churn probability. A simple, explainable score the business can argue with and improve. Customers 6 and 7 both have a high risk, but customer 7 spent $969 and customer 6 only $152: that is a different call.'},
   {c:'Rank the top ten',say:'This is the Monday call list. The bars show value at risk, the label shows the churn probability.'},
-  {c:'Zoom out to the segments',say:'Count high-risk customers and total value at risk per segment. Your segment ids may be ordered differently; read them via the profile from stage 15. Notice the fading group has the most high-risk customers, but the high-value group has the most money at risk. That is the budget discussion.'}]},
+  {c:'Zoom out to the segments',say:'Count high-risk customers and total value at risk per segment. Your segment ids may be ordered differently; read them via the profile from stage 16. Notice the fading group has the most high-risk customers, but the high-value group has the most money at risk. That is the budget discussion.'}]},
 
 {act:'Act IV · Put it to work',t:'Warm start: keep learning, do not start over',k:'Warm-start training',m:3,run:true,
  lede:'warm_start = TRUE retrains a model from the weights it already has. We train a little, look at the loss, then carry on from there.',
@@ -662,7 +678,7 @@ FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model_candidate); §2`),
   {c:'A schedule starts the loop',say:'Scheduled queries, Dataform or Airflow can run the same SQL you ran in the console.'},
   {c:'Retrain with fresh snapshots',say:'Retraining is the same statement. Use a new snapshot date and its 90-day outcomes.'},
   {c:'Gate on evaluation',say:'Train a candidate first. Only if it beats the threshold you agreed, for example roc_auc above 0.8, rerun the training statement with the live name churn_model.'},
-  {c:'Score and persist',say:'Rebuild the scorecard table from stage 17 so dashboards and campaigns always read the latest scores.'},
+  {c:'Score and persist',say:'Rebuild the scorecard table from stage 18 so dashboards and campaigns always read the latest scores.'},
   {c:'Review, repeat, and clean up when done',say:'Check results against what really happened and repeat. For this demo the last step is cleanup, covered next.'}]},
 
 {act:'Act IV · Put it to work',t:'Recap, caveats and cleanup',k:'Wrap-up',m:2,run:true,noall:true,
@@ -683,15 +699,15 @@ DROP SCHEMA IF EXISTS shopsmart_ml CASCADE; §3`),
 const EVAL='Explorer → churn_model → Evaluation tab';
 const SEGBAR=['Run the profile query → Chart tab → Bar · X centroid_id · Y churn_rate','One bar towers over the other two: that is the group to worry about.'];
 const VIZ={
-  11:{0:['Run ML.WEIGHTS → Chart tab → Bar · X processed_input · Y weight','The intercept dwarfs the other bars. The churn weights chart better.']},
-  12:{5:['Run ML.WEIGHTS → Chart tab → Bar · X processed_input · Y weight','Bars above zero push towards churn, bars below protect.']},
-  13:{0:[EVAL,'BigQuery draws the confusion matrix for you.'],
+  12:{0:['Run ML.WEIGHTS → Chart tab → Bar · X processed_input · Y weight','The intercept dwarfs the other bars. The churn weights chart better.']},
+  13:{5:['Run ML.WEIGHTS → Chart tab → Bar · X processed_input · Y weight','Bars above zero push towards churn, bars below protect.']},
+  14:{0:[EVAL,'BigQuery draws the confusion matrix for you.'],
       1:[EVAL,'Drag the threshold slider and watch precision and recall trade off.'],
       2:[EVAL,'ROC and precision-recall curves, ready made. Or chart ML.ROC_CURVE: Line · X false_positive_rate · Y recall.']},
-  14:{2:['Explorer → customer_segments → Evaluation tab','Compare the three groups feature by feature.']},
-  15:{0:SEGBAR,1:SEGBAR},
-  18:{2:['Run the by-segment query → Chart tab → Bar · X segment · Y value_at_risk','Compare it with the head count: most risky people and most money are different groups.']},
-  19:{2:['Run ML.TRAINING_INFO → Chart tab → Line · X step · Y loss','The loss is still falling when training stops.'],
+  15:{2:['Explorer → customer_segments → Evaluation tab','Compare the three groups feature by feature.']},
+  16:{0:SEGBAR,1:SEGBAR},
+  19:{2:['Run the by-segment query → Chart tab → Bar · X segment · Y value_at_risk','Compare it with the head count: most risky people and most money are different groups.']},
+  20:{2:['Run ML.TRAINING_INFO → Chart tab → Line · X step · Y loss','The loss is still falling when training stops.'],
       3:['Run it again → Chart tab → Line · X step · Y loss','The line carries on downwards: nothing was forgotten.']}
 };
 function drawViz(){const v=(VIZ[si+1]||{})[sp],box=$('viz');box.hidden=!v;
@@ -837,6 +853,13 @@ function rWarm(S,step){
     h+=`<text x="90" y="${H-80}" font-size="13" font-weight="700" style="fill:#6a3b7d">run 0: first training</text>`;
     if(step===3)h+=`<text x="${W-50}" y="70" text-anchor="end" font-size="13" font-weight="700" style="fill:#c0452a">run 1: warm start</text>`}
   return SVG(W,H,h)}
+function rPage(S,step){
+  const cards=(a,on)=>`<div class="grid2">${a.map((c,i)=>`<div class="pnl" style="${on===i?'box-shadow:0 0 0 3px var(--coral) inset':''}"><h5>${c[0]}</h5><div style="font-size:14px;line-height:1.5">${c[1]}</div></div>`).join('')}</div>`;
+  if(step===0)return `<div class="stack">${cards([['Details','The ID card: model type, created when, options used'],['Training','How learning went, round by round'],['Evaluation','How good the finished model is'],['Schema','What goes in (features) and what comes out (label)']])}</div>`;
+  if(step===1)return `<div class="stack">${cards([['Loss','How wrong the model is. Lower is better.<br><span class="sm">Churn: a coin toss scores about 0.69, ours about 0.50</span>'],['Evaluation loss','The same measure on rows kept back from training'],['Duration','How long each iteration took'],['Learn rate','How big a step each adjustment takes. Too big overshoots, too small is slow.']])}</div>`;
+  if(step===2)return `<div class="stack">${cards([['1. Training · studying','Examples with answers<br><b>CREATE MODEL</b>'],['2. Evaluation · the exam','Unseen rows, answers known<br><b>ML.EVALUATE</b>'],['3. Inference · the job','New rows, answers unknown<br><b>ML.PREDICT</b>']],2)}</div>`;
+  return `<div class="stack">${cards([['Warm start','Resume training from the current weights, not from zero'],['Model Registry','Vertex AI catalogue of models and versions. Deploy from there for real-time answers. Opt in; not needed today.']])}</div>`;
+}
 function rClfEval(S,step,rev){
   const c=X.x.clf,cm=c.cm;
   if(step===0)return `<div class="stack"><div class="pnl"><h5>Confusion matrix · 240 held-out customers</h5><table class="tbl" style="text-align:center"><tr><th></th><th>predicted stay</th><th>predicted churn</th></tr><tr><td><b>actually stayed</b></td><td style="background:#cfe6d6;text-align:center">${cm[0][0]}<br><small>true negative</small></td><td style="background:#f9ddd5;text-align:center">${cm[0][1]}<br><small>false positive</small></td></tr><tr><td><b>actually churned</b></td><td style="background:#f9ddd5;text-align:center">${cm[1][0]}<br><small>false negative</small></td><td style="background:#cfe6d6;text-align:center">${cm[1][1]}<br><small>true positive</small></td></tr></table></div></div>`;
@@ -884,7 +907,7 @@ function rRecap(S,step){
   if(step===1)return `<div class="stack">`+['The data is synthetic: formulas tie past behaviour to future outcomes, so results are teachable, not real-world accuracy.','We scored rows that were part of model development. Real projects need a time-based holdout.','Models are simple baselines. Always compare with a naive rule before trusting one.','Training and queries can incur cost. Check BigQuery and BigQuery ML pricing first.'].map(t=>`<div class="pnl" style="font-size:14px;line-height:1.5">${t}</div>`).join('')+`</div>`;
   if(step===2)return `<div class="grid2" style="width:100%">`+[['Forecasting','ARIMA_PLUS for orders per day'],['Better models','boosted trees and hyperparameter tuning'],['TRANSFORM','feature prep stored inside the model'],['Gemini in SQL','remote models for text and reviews']].map(a=>`<div class="pnl"><h5>${a[0]}</h5><div style="font-size:14px;line-height:1.5">${a[1]}</div></div>`).join('')+`</div>`;
   return `<div class="stack"><div class="pnl warn"><h5>Before you run DROP SCHEMA</h5><div style="font-size:14px;line-height:1.6">Check you are in the right project. Check shopsmart_ml is your dedicated demo dataset. DROP SCHEMA ... CASCADE deletes every table and model inside it.</div></div></div>`}
-const R={graph:rGraph,data:rData,gen:rGen,checks:rChecks,explore:rExplore,split:rSplit,regEval:rRegEval,churnTrain:rChurnTrain,warm:rWarm,clfEval:rClfEval,cluster:rCluster,card:rCard,score:rScore,prio:rPrio,recap:rRecap};
+const R={graph:rGraph,data:rData,gen:rGen,checks:rChecks,explore:rExplore,split:rSplit,regEval:rRegEval,churnTrain:rChurnTrain,page:rPage,warm:rWarm,clfEval:rClfEval,cluster:rCluster,card:rCard,score:rScore,prio:rPrio,recap:rRecap};
 
 // ---------- app ----------
 const $=id=>document.getElementById(id);
