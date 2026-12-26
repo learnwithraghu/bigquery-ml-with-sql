@@ -615,11 +615,117 @@ GROUP BY segment ORDER BY segment;
 
 ---
 
-## Part 6: wrap up (slides 19 and 20)
+## Part 6: warm-start training (slide 19)
 
-### 27. Retrain safely (optional)
+Normally `CREATE OR REPLACE MODEL` starts from zero. With `warm_start = TRUE` it starts from the weights the model **already has** and keeps learning. Use it when new data arrives, or when a model needs more training. The model type, label and training columns must stay the same. It works on a separate model, `churn_model_warm`, so your results from earlier steps do not change.
+
+> ⚠️ **Turn off cached results first** (in the query editor: **More → Query settings**, untick **Use cached results**). Otherwise steps 28 and 30 can show the old answer again after retraining.
+
+### 27. Train briefly, on purpose
 
 `slide 19`
+
+```sql
+CREATE OR REPLACE MODEL shopsmart_ml.churn_model_warm
+OPTIONS (
+  model_type = 'LOGISTIC_REG',
+  input_label_cols = ['churned'],
+  data_split_method = 'CUSTOM',
+  data_split_col = 'is_eval',
+  max_iterations = 3,
+  early_stop = FALSE
+) AS
+SELECT recency_days, frequency, monetary, churned,
+  MOD(customer_id, 5) = 0 AS is_eval
+FROM shopsmart_ml.customers_rfm;
+```
+
+**You should see:** `churn_model_warm` appears under the dataset.
+
+**What it means:** `max_iterations = 3` allows only three rounds of learning, and `early_stop = FALSE` makes sure all three run.
+
+### 28. Read the training history
+
+`slide 19`
+
+```sql
+SELECT
+  ROW_NUMBER() OVER (ORDER BY training_run, iteration) AS step,
+  training_run,
+  iteration,
+  ROUND(loss, 4) AS loss,
+  ROUND(eval_loss, 4) AS eval_loss
+FROM ML.TRAINING_INFO(MODEL shopsmart_ml.churn_model_warm)
+ORDER BY step;
+```
+
+**You should see:** 
+
+| step | training_run | iteration | loss | eval_loss |
+|---|---|---|---|---|
+| 1 | 0 | 0 | 0.6737 | 0.6758 |
+| 2 | 0 | 1 | 0.6403 | 0.646 |
+| 3 | 0 | 2 | 0.5911 | 0.602 |
+
+**What it means:** One row per iteration. **Loss** is how wrong the model is; lower is better. It is still falling, so training stopped too soon.
+
+> 📊 **See it as a chart:** Chart tab → **Line**, X `step`, Y `loss`. The **Training** tab of the model page also plots loss.
+
+### 29. Warm start: continue training
+
+`slide 19`
+
+```sql
+CREATE OR REPLACE MODEL shopsmart_ml.churn_model_warm
+OPTIONS (
+  model_type = 'LOGISTIC_REG',
+  input_label_cols = ['churned'],
+  data_split_method = 'CUSTOM',
+  data_split_col = 'is_eval',
+  warm_start = TRUE,
+  max_iterations = 5,
+  early_stop = FALSE
+) AS
+SELECT recency_days, frequency, monetary, churned,
+  MOD(customer_id, 5) = 0 AS is_eval
+FROM shopsmart_ml.customers_rfm;
+```
+
+**You should see:** The model is replaced. **Now run step 28 again:**
+
+| step | training_run | iteration | loss | eval_loss |
+|---|---|---|---|---|
+| 1 | 0 | 0 | 0.6737 | 0.6758 |
+| 2 | 0 | 1 | 0.6403 | 0.646 |
+| 3 | 0 | 2 | 0.5911 | 0.602 |
+| 4 | 1 | 0 | 0.5828 | 0.5944 |
+| 5 | 1 | 1 | 0.5682 | 0.5811 |
+| 6 | 1 | 2 | 0.5454 | 0.5601 |
+| 7 | 1 | 3 | 0.5169 | 0.5336 |
+| 8 | 1 | 4 | 0.4929 | 0.5104 |
+
+**What it means:** `training_run` 1 is the warm start. It begins where run 0 ended instead of going back to 0.67. Iteration numbers restart at 0.
+
+### 30. Did it improve?
+
+`slide 19`
+
+```sql
+SELECT roc_auc, accuracy, log_loss
+FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model_warm);
+```
+
+**You should see:** `roc_auc` about **0.83** (was 0.81 after step 27), `log_loss` about **0.51** (was 0.60). Run this after step 27 as well to see the before value.
+
+**What it means:** More training helped. This demo reuses the same rows to show the mechanics; in real life the `SELECT` would bring in newer data.
+
+---
+
+## Part 7: wrap up (slides 20 and 21)
+
+### 31. Retrain safely (optional)
+
+`slide 20`
 
 ```sql
 -- 1. Retrain into a candidate model (schedule this)
@@ -635,9 +741,9 @@ FROM shopsmart_ml.customers_rfm;
 
 **What it means:** Retraining is the same statement. Train under a different name so the live model is untouched.
 
-### 28. Quality gate (optional)
+### 32. Quality gate (optional)
 
-`slide 19`
+`slide 20`
 
 ```sql
 -- 2. Quality gate: promote to churn_model only if this passes
@@ -649,9 +755,9 @@ FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model_candidate);
 
 **What it means:** Promote only if it passes, by running step 11 again. Schedule the SQL with BigQuery scheduled queries.
 
-### 29. Clean up
+### 33. Clean up
 
-`slide 20`
+`slide 21`
 
 ```sql
 -- CLEAN UP when you are finished. This deletes EVERYTHING in the dataset.

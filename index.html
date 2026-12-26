@@ -591,6 +591,56 @@ GROUP BY segment ORDER BY segment; §2`),
   {c:'Rank the top ten',say:'This is the Monday call list. The bars show value at risk, the label shows the churn probability.'},
   {c:'Zoom out to the segments',say:'Count high-risk customers and total value at risk per segment. Your segment ids may be ordered differently; read them via the profile from stage 15. Notice the fading group has the most high-risk customers, but the high-value group has the most money at risk. That is the budget discussion.'}]},
 
+{act:'Act IV · Put it to work',t:'Warm start: keep learning, do not start over',k:'Warm-start training',m:3,run:true,
+ lede:'warm_start = TRUE retrains a model from the weights it already has. We train a little, look at the loss, then carry on from there.',
+ r:'warm',
+ code:code(`CREATE OR REPLACE MODEL shopsmart_ml.churn_model_warm §1
+OPTIONS (
+  model_type = 'LOGISTIC_REG',
+  input_label_cols = ['churned'],
+  data_split_method = 'CUSTOM',
+  data_split_col = 'is_eval',
+  max_iterations = 3, §1
+  early_stop = FALSE §1
+) AS
+SELECT recency_days, frequency, monetary, churned,
+  MOD(customer_id, 5) = 0 AS is_eval
+FROM shopsmart_ml.customers_rfm;
+
+-- Run this twice: after each training. Switch off cached results first: §2
+-- More → Query settings → untick Use cached results §2
+SELECT §2
+  ROW_NUMBER() OVER (ORDER BY training_run, iteration) AS step, §2
+  training_run, §2
+  iteration, §2
+  ROUND(loss, 4) AS loss, §2
+  ROUND(eval_loss, 4) AS eval_loss §2
+FROM ML.TRAINING_INFO(MODEL shopsmart_ml.churn_model_warm) §2
+ORDER BY step; §2
+
+CREATE OR REPLACE MODEL shopsmart_ml.churn_model_warm §3
+OPTIONS (
+  model_type = 'LOGISTIC_REG',
+  input_label_cols = ['churned'],
+  data_split_method = 'CUSTOM',
+  data_split_col = 'is_eval',
+  warm_start = TRUE, §0,3
+  max_iterations = 5, §3
+  early_stop = FALSE
+) AS
+SELECT recency_days, frequency, monetary, churned,
+  MOD(customer_id, 5) = 0 AS is_eval
+FROM shopsmart_ml.customers_rfm;
+
+SELECT roc_auc, accuracy, log_loss §4
+FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model_warm); §4`),
+ steps:[
+  {c:'What warm start means',say:'Normally CREATE OR REPLACE MODEL forgets everything and starts again. With warm_start = TRUE, training begins from the current weights. Use it when new data arrives or the model needs more training. The model type, label and feature columns must stay the same.'},
+  {c:'Train briefly on purpose',say:'max_iterations = 3 stops early, and early_stop = FALSE makes sure all three run. A separate model name, churn_model_warm, leaves our good model alone.'},
+  {c:'Read the training history',say:'ML.TRAINING_INFO has one row per iteration. Loss measures how wrong the model is, lower is better. It is still falling, so the model is not finished.'},
+  {c:'Continue with warm_start = TRUE',say:'Same statement, one new option. The history now has training_run 1, which starts near where run 0 ended. Iteration numbers restart at 0. If you still see only three rows, the result came from the cache.'},
+  {c:'Did it improve?',say:'Yes: log loss falls and AUC rises. Here we continued on the same rows to show the mechanics. In real life the SELECT would bring the newest customer data.'}]},
+
 {act:'Act IV · Put it to work',t:'From demo to a routine',k:'Production',m:2,run:true,
  lede:'Models only help if they keep running. Each part of the loop is a SQL statement you can schedule in BigQuery.',
  r:'graph',h:440,
@@ -640,7 +690,9 @@ const VIZ={
       2:[EVAL,'ROC and precision-recall curves, ready made. Or chart ML.ROC_CURVE: Line · X false_positive_rate · Y recall.']},
   14:{2:['Explorer → customer_segments → Evaluation tab','Compare the three groups feature by feature.']},
   15:{0:SEGBAR,1:SEGBAR},
-  18:{2:['Run the by-segment query → Chart tab → Bar · X segment · Y value_at_risk','Compare it with the head count: most risky people and most money are different groups.']}
+  18:{2:['Run the by-segment query → Chart tab → Bar · X segment · Y value_at_risk','Compare it with the head count: most risky people and most money are different groups.']},
+  19:{2:['Run ML.TRAINING_INFO → Chart tab → Line · X step · Y loss','The loss is still falling when training stops.'],
+      3:['Run it again → Chart tab → Line · X step · Y loss','The line carries on downwards: nothing was forgotten.']}
 };
 function drawViz(){const v=(VIZ[si+1]||{})[sp],box=$('viz');box.hidden=!v;
   box.innerHTML=v?`<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="15" width="6" height="12" rx="2" fill="#4f8260"/><rect x="12" y="4" width="6" height="23" rx="2" fill="#ec6a4c"/><rect x="21" y="10" width="6" height="17" rx="2" fill="#6a3b7d"/></svg><div><h6>See it as a chart in BigQuery</h6><div class="path">${v[0]}</div><p>${v[1]}</p></div>`:''}
@@ -773,6 +825,18 @@ function rChurnTrain(S,step){
     ['MOD(customer_id, 5) = 0 AS is_eval',tbl(['customer_id','is_eval','used for'],[1,2,3,4,5].map(i=>[i,i%5?'FALSE':'<b>TRUE</b>',i%5?'training':'<b>testing</b>']))+'<div class="sm" style="margin-top:8px">All 1,200 customers: 960 train, 240 test.</div>']][step];
   return `<div class="stack"><div class="grid2">${OPTS.map((o,i)=>`<div class="pnl" style="${i===step?'box-shadow:0 0 0 3px var(--coral) inset':'opacity:.45'}"><h5 style="text-transform:none">${o[0]} = ${o[1]}</h5><div style="font:700 15px/1.3 var(--display)">${o[2]}</div><div class="sm" style="margin-top:4px">${o[3]}</div></div>`).join('')}</div><div class="pnl"><h5 style="text-transform:none">${demo[0]}</h5>${demo[1]}</div></div>`;
 }
+const WARM={pts:[[0, 0.6737], [0, 0.6403], [0, 0.5911], [1, 0.5828], [1, 0.5682], [1, 0.5454], [1, 0.5169], [1, 0.4929]],auc:[0.814,0.831],ll:[0.602,0.510]};
+function rWarm(S,step){
+  if(step===0)return `<div class="stack"><div class="grid2"><div class="pnl"><h5>Normal retrain</h5><div style="font-size:14px;line-height:1.6">Start from zero.<br>Learn every weight again.</div></div><div class="pnl" style="box-shadow:0 0 0 3px var(--coral) inset"><h5>Warm start</h5><div style="font-size:14px;line-height:1.6">Start from the current weights.<br>Keep improving them.</div></div></div><div class="pnl"><h5>Must stay the same</h5><div class="chips"><i>model_type</i><i>label</i><i>feature columns</i></div></div></div>`;
+  if(step===4)return `<div class="stack"><div class="tiles">${T(WARM.auc[0].toFixed(2)+' → '+WARM.auc[1].toFixed(2),'roc_auc, higher is better','good')}${T(WARM.ll[0].toFixed(2)+' → '+WARM.ll[1].toFixed(2),'log_loss, lower is better','good')}</div><div class="pnl"><h5>Before → after warm start</h5><div style="font-size:14px;line-height:1.6">Same rows, more training. With fresh data the SQL is the same; only the SELECT changes.</div></div></div>`;
+  const W=640,H=380,p=WARM.pts.filter(a=>step>=3||a[0]===0),x=i=>70+i*(W-120)/(WARM.pts.length-1),y=v=>50+(0.7-v)/0.25*(H-120);
+  let h=`<line x1="70" y1="${H-60}" x2="${W-40}" y2="${H-60}" stroke="#33203f" stroke-width="2"/><line x1="70" y1="40" x2="70" y2="${H-60}" stroke="#33203f" stroke-width="2"/><text x="${W/2}" y="${H-20}" text-anchor="middle" font-size="13" font-weight="700">training step</text><text x="22" y="${H/2}" transform="rotate(-90 22 ${H/2})" text-anchor="middle" font-size="13" font-weight="700">loss</text>`;
+  if(step===1)h+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="16" font-weight="700">3 iterations, then stop</text>`;
+  else{h+=`<path d="${linePath(p.map((a,i)=>[x(i),y(a[1])]))}" fill="none" stroke="#b5aabd" stroke-width="2"/>`;
+    p.forEach((a,i)=>{h+=`<circle cx="${x(i)}" cy="${y(a[1])}" r="7" fill="${a[0]?'#ec6a4c':'#6a3b7d'}"/><text x="${x(i)+4}" y="${y(a[1])-13}" text-anchor="middle" font-size="11">${a[1].toFixed(2)}</text>`});
+    h+=`<text x="90" y="${H-80}" font-size="13" font-weight="700" style="fill:#6a3b7d">run 0: first training</text>`;
+    if(step===3)h+=`<text x="${W-50}" y="70" text-anchor="end" font-size="13" font-weight="700" style="fill:#c0452a">run 1: warm start</text>`}
+  return SVG(W,H,h)}
 function rClfEval(S,step,rev){
   const c=X.x.clf,cm=c.cm;
   if(step===0)return `<div class="stack"><div class="pnl"><h5>Confusion matrix · 240 held-out customers</h5><table class="tbl" style="text-align:center"><tr><th></th><th>predicted stay</th><th>predicted churn</th></tr><tr><td><b>actually stayed</b></td><td style="background:#cfe6d6;text-align:center">${cm[0][0]}<br><small>true negative</small></td><td style="background:#f9ddd5;text-align:center">${cm[0][1]}<br><small>false positive</small></td></tr><tr><td><b>actually churned</b></td><td style="background:#f9ddd5;text-align:center">${cm[1][0]}<br><small>false negative</small></td><td style="background:#cfe6d6;text-align:center">${cm[1][1]}<br><small>true positive</small></td></tr></table></div></div>`;
@@ -820,7 +884,7 @@ function rRecap(S,step){
   if(step===1)return `<div class="stack">`+['The data is synthetic: formulas tie past behaviour to future outcomes, so results are teachable, not real-world accuracy.','We scored rows that were part of model development. Real projects need a time-based holdout.','Models are simple baselines. Always compare with a naive rule before trusting one.','Training and queries can incur cost. Check BigQuery and BigQuery ML pricing first.'].map(t=>`<div class="pnl" style="font-size:14px;line-height:1.5">${t}</div>`).join('')+`</div>`;
   if(step===2)return `<div class="grid2" style="width:100%">`+[['Forecasting','ARIMA_PLUS for orders per day'],['Better models','boosted trees and hyperparameter tuning'],['TRANSFORM','feature prep stored inside the model'],['Gemini in SQL','remote models for text and reviews']].map(a=>`<div class="pnl"><h5>${a[0]}</h5><div style="font-size:14px;line-height:1.5">${a[1]}</div></div>`).join('')+`</div>`;
   return `<div class="stack"><div class="pnl warn"><h5>Before you run DROP SCHEMA</h5><div style="font-size:14px;line-height:1.6">Check you are in the right project. Check shopsmart_ml is your dedicated demo dataset. DROP SCHEMA ... CASCADE deletes every table and model inside it.</div></div></div>`}
-const R={graph:rGraph,data:rData,gen:rGen,checks:rChecks,explore:rExplore,split:rSplit,regEval:rRegEval,churnTrain:rChurnTrain,clfEval:rClfEval,cluster:rCluster,card:rCard,score:rScore,prio:rPrio,recap:rRecap};
+const R={graph:rGraph,data:rData,gen:rGen,checks:rChecks,explore:rExplore,split:rSplit,regEval:rRegEval,churnTrain:rChurnTrain,warm:rWarm,clfEval:rClfEval,cluster:rCluster,card:rCard,score:rScore,prio:rPrio,recap:rRecap};
 
 // ---------- app ----------
 const $=id=>document.getElementById(id);

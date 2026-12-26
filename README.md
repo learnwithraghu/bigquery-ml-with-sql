@@ -23,7 +23,8 @@ A one-hour introductory class: one fictional store (**ShopSmart**), one table, t
 | 24 to 29 | Classification | 12, 13 |
 | 29 to 33 | Clustering | 14, 15 |
 | 33 to 41 | Combine the models | 16 to 18 |
-| 41 to 45 | Production, recap, cleanup | 19, 20 |
-| 45 to 60 | Questions and waiting for jobs to finish | |
+| 41 to 44 | Warm-start training | 19 |
+| 44 to 48 | Production, recap, cleanup | 20, 21 |
+| 48 to 60 | Questions and waiting for jobs to finish | |
 
 Run the whole lab once before class, so you know how long training takes and can compare your numbers with the expected ones. You need a Google Cloud project with billing enabled.
