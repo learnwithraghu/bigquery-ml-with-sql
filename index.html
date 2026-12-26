@@ -39,7 +39,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.9f
 .stage{background:var(--card);border-radius:28px;position:relative;overflow:hidden;min-height:480px;display:flex;align-items:center;justify-content:center;padding:18px;
   background-image:radial-gradient(var(--sage-2) 1.2px,transparent 1.4px);background-size:24px 24px;box-shadow:0 0 0 1.5px var(--line) inset}
 .stage>*{max-width:100%}
-.gsvg,.csvg{width:100%;height:100%;max-height:72vh}
+.gsvg,.csvg{width:100%;height:100%;max-height:min(72vh,calc(100vh - 190px))}
 .gsvg text,.csvg text{font-family:var(--body);fill:var(--plum)}
 .side{display:flex;flex-direction:column;gap:14px;min-width:0}
 .kicker{font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--coral)}
@@ -160,13 +160,47 @@ pre.code.plain .ln{opacity:1}
 .kit{margin-top:14px}.kh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;font-size:14px}
 pre.kc{max-height:240px}
 @media (max-width:920px){.grid3{grid-template-columns:1fr}.foothint{display:none}}
+/* presenting polish */
+.ticks{gap:14px}.tick{height:auto;background:none;border-radius:6px;text-align:left}.tick.cur{background:none;transform:none}
+.tick span{display:block;font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:5px}
+.tick.cur span{color:var(--plum);font-weight:700}
+.tick i{display:block;height:5px;border-radius:3px;background:var(--sage-2);overflow:hidden}.tick i b{display:block;height:100%;background:var(--plum-2);transition:width .3s}.tick.cur i b{background:var(--coral)}
+.act{display:none}
+.codewrap{background:var(--code);border-radius:18px;display:flex;flex-direction:column;min-width:0}
+.codewrap .copy{position:static;align-self:flex-end;margin:8px 10px 0}.copy[hidden]{display:none}
+.codewrap pre.code{padding-top:6px;border-radius:0 0 18px 18px}.ln{white-space:pre-wrap;padding-right:14px}
+.viz{align-items:center;padding:10px 14px}.viz svg{width:22px;height:22px;margin:0}.viz .path{font-size:14px;margin:2px 0 0}
+body.cover:not(.first) #prev{display:inline-block}
+body.cover:not(.first) .dots{display:none}
+body.wide main{grid-template-columns:1fr;grid-template-rows:auto 1fr;gap:14px}
+body.wide .side{order:-1;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:end;gap:10px 28px}
+body.wide .side .step{grid-column:2;grid-row:1/3}
+body.wide .lede{grid-column:1}
+body.wide .stage{min-height:0;padding:14px}body.wide .gsvg,body.wide .csvg{height:auto;max-height:calc(100vh - 360px)}
+body.wide h1{font-size:clamp(26px,2.6vw,36px)}
+.tbl th:last-child:nth-child(2),.tbl td:last-child:nth-child(2){text-align:left}
+@media (min-width:1100px){.stage>.stack,.stage>.grid2,.stage>.tiles,.stage>.fields{zoom:1.18}body.wide .stage>.stack{zoom:1.35;max-width:820px}}
+.shot{margin:0;text-align:center;width:100%}.shot img{max-width:100%;max-height:66vh;border-radius:12px;box-shadow:0 0 0 1.5px var(--line);cursor:zoom-in}
+.shot figcaption{margin-top:10px;font:500 13px var(--mono);color:var(--mut)}
+#zoom img{max-width:96vw;max-height:94vh;border-radius:12px;cursor:zoom-out}
+@media (min-width:921px){
+  body{height:100vh;overflow:hidden}main{min-height:0;grid-template-rows:minmax(0,1fr)}
+  .stage{min-height:0}body.full .stage{min-height:0}
+  .side{min-height:0;overflow:auto}.side>*{flex:none}.side>.codewrap{flex:0 1 auto;min-height:110px}.codewrap pre.code{max-height:none;min-height:0}
+  body.wide main{grid-template-rows:auto minmax(0,1fr)}body.wide .side{overflow:visible}
+}
+@media (max-height:760px) and (min-width:921px){
+  .side{gap:10px}h1{font-size:32px}.lede{font-size:15px}.step{padding:10px 16px}.step .cap{font-size:17px}
+  .qz{padding:10px 14px}.qz p{margin-bottom:7px;font-size:16px}.opts{gap:6px}.opt{padding:7px 12px}.why{margin-top:6px;font-size:13px;line-height:1.4}
+}
+body.present #kitbtn,body.present #ovbtn,body.present #nbtn,body.present .foothint{display:none}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">Shop<i>Smart</i></div>
   <div class="act" id="act"></div>
-  <div class="ticks" id="ticks"></div>
+  <nav class="ticks" id="ticks" aria-label="sections"></nav>
   <div class="clock" id="clock" title="Click to start or pause the timer"></div>
   <button class="btn" id="kitbtn">SQL kit</button>
   <button class="btn" id="ovbtn">Stages</button>
@@ -189,6 +223,7 @@ pre.kc{max-height:240px}
   <button class="btn pri" id="next">Next →</button>
   <span class="foothint">← → step · N notes · O stages · F full screen</span>
 </div>
+<div class="ov" id="zoom" onclick="this.classList.remove('show')"><img id="zoomimg" alt="screenshot, enlarged"></div>
 <div class="ov" id="kit"><div class="ovb"><h2>SQL kit</h2><div style="color:var(--mut);font-size:14px;margin-bottom:6px">Copy one statement at a time, or everything in run order (the cleanup script is left out of Copy all on purpose). Uses your default project; nothing to edit.</div><button class="btn pri" id="kitall">Copy all demo SQL</button><div id="kitlist"></div></div></div>
 <div class="ov" id="ov"><div class="ovb"><h2 id="ovh"></h2><div style="color:var(--mut);font-size:14px">Click a stage to jump. Esc closes.</div><div class="ovg" id="ovg"></div></div></div>
 
@@ -218,7 +253,7 @@ const ST=[
   {c:'What they want to know',say:'Two questions about the next 90 days, plus one about who is similar. Predicting these is where machine learning comes in.'}]},
 
 // ===== ACT I =====
-{act:'Act I · Why and how',t:'Three questions, three kinds of ML',nocode:true,k:'The business problem',m:2,
+{act:'Act I · Why and how',t:'Three questions, three kinds of ML',nocode:true,wide:true,k:'The business problem',m:2,
  lede:'Each business question maps to a type of machine learning, and each type is one model_type in SQL.',
  r:'graph',h:440,
  nodes:[N('cu',20,140,210,150,'A ShopSmart\ncustomer','last order 20 days ago\n14 orders · $616 spent','plum',0),
@@ -237,7 +272,7 @@ const ST=[
   {c:'Question two: will they stop ordering?',say:'A yes or no, so classification. The output is a probability per customer. That is the list the retention team wants every Monday.'},
   {c:'Question three: who behaves alike?',say:'No label exists, so clustering finds the groups. Each model answers one question; together they give a full customer picture. We build all three, live.'}]},
 
-{act:'Act I · Why and how',t:'Why do this inside the warehouse?',k:'Why SQL only',m:2,
+{act:'Act I · Why and how',t:'Why do this inside the warehouse?',nocopy:true,k:'Why SQL only',m:2,
  lede:'The usual ML loop copies data out, trains elsewhere, and ships a model back. Every hop is code someone has to maintain.',
  r:'graph',h:460,
  nodes:[N('a',20,50,120,70,'Warehouse','','plum',0),N('b',170,50,120,70,'Export','CSV / parquet','ghost',0),N('c',320,50,120,70,'Notebook','Python + libs','ghost',0),N('d',470,50,120,70,'Model file','pickle / joblib','ghost',0),N('e',620,50,120,70,'Serving API','containers','ghost',0),
@@ -256,7 +291,7 @@ CREATE MODEL shopsmart_ml.my_model OPTIONS (...) AS SELECT ...; §2`),
   {c:'Each hop has a cost',say:'Copies of customer data, a second skill stack, drifting environments, infrastructure to run, and a gap between training and serving.'},
   {c:'Bring the model to the data',say:'The warehouse is both the training ground and the scoring engine. The analyst who knows the customer table can build the model.'}]},
 
-{act:'Act I · Why and how',t:'How BigQuery ML fits together',nocode:true,k:'Architecture',m:2,
+{act:'Act I · Why and how',t:'How BigQuery ML fits together',nocode:true,wide:true,k:'Architecture',m:2,
  lede:'A model is an object in your dataset. You create it with one statement and use it through table functions.',
  r:'graph',h:440,
  nodes:[N('sto',40,340,680,70,'BigQuery storage','tables such as shopsmart_ml.customers_rfm','sage',0),N('eng',40,235,680,80,'Distributed SQL engine','the same slots that run your queries also train the model','ghost',0),
@@ -275,7 +310,7 @@ REMOTE MODEL        -- call Vertex AI, optional §4`),
   {c:'And you drive it with plain SQL',say:'Training is a statement, not a pipeline. The SELECT after AS defines the training data.'},
   {c:'Optionally reach out to Vertex AI',say:'We stay with built-in models today. Remote models and Gemini are a natural next step.'}]},
 
-{act:'Act I · Why and how',t:'The four-step recipe',nocode:true,k:'The workflow we will follow',m:1,
+{act:'Act I · Why and how',t:'The four-step recipe',nocode:true,wide:true,k:'The workflow we will follow',m:1,
  lede:'Every model in this session follows the same loop. Learn it once and the three models become repetition.',
  r:'graph',h:360,
  nodes:[N('s1',20,110,150,130,'1. Prepare','a table with\nfeatures + label','plum',0),N('s2',210,110,150,130,'2. Train','CREATE MODEL','coral',1,1),N('s3',400,110,150,130,'3. Evaluate','ML.EVALUATE','butter',2,1),N('s4',590,110,150,130,'4. Predict','ML.PREDICT','moss',3,1)],
@@ -291,11 +326,14 @@ REMOTE MODEL        -- call Vertex AI, optional §4`),
   {c:'Predict for any rows you like',say:'Score customers today, or new ones tomorrow. Same SQL either way.'}]},
 
 // ===== ACT II : demo data =====
+{act:'Act II · Demo: build the data',t:'Build the data',k:'Section',m:0,full:true,cover:true,sub:'One table. 1,200 customers. Checked before we use it.',lede:'',r:'divider',code:code(''),
+ steps:[{c:'Build the data',say:'Before any model we need a clean table.'}]},
+
 {act:'Act II · Demo: build the data',t:'Create the dataset',k:'Demo 1 · workspace',m:2,run:true,
  lede:'Open BigQuery Studio and paste the SQL. Everything runs in your default project, so there is no project ID to type. Our dataset is shopsmart_ml.',
  r:'graph',h:440,
  nodes:[N('p',20,160,150,110,'Your project','the default one\nin the console','plum',0),N('d',300,160,190,110,'Dataset\nshopsmart_ml','one dedicated\nplace for the demo','moss',1),
-  N('t',570,30,170,80,'customers_rfm','table · stage 8','butter',2),N('m1',570,150,170,70,'spend_model','model · stage 12','ghost',3),N('m2',570,240,170,70,'churn_model','model · stage 15','ghost',3),N('m3',570,330,170,70,'customer_segments','model · stage 17','ghost',3)],
+  N('t',570,30,170,80,'customers_rfm','table','butter',2),N('m1',570,150,170,70,'spend_model','model','ghost',3),N('m2',570,240,170,70,'churn_model','model','ghost',3),N('m3',570,330,170,70,'customer_segments','model','ghost',3)],
  edges:[E('p','d','create',1),E('d','t','',2),E('d','m1','',3),E('d','m2','',3),E('d','m3','',3)],
  code:code(`-- Runs in your default project. Change the location if you need to. §0
 CREATE SCHEMA IF NOT EXISTS shopsmart_ml §1
@@ -406,6 +444,9 @@ ORDER BY churned; §0`),
   {c:'So which features should work?',say:'Recency and frequency separate the groups clearly. Monetary overlaps more, so expect it to matter less for churn but more for spend.'}]},
 
 // ===== ACT III : models =====
+{act:'Act III · Demo: three models',t:'Train the models',k:'Section',m:0,full:true,cover:true,sub:'One statement to train, one to check, one to predict.',lede:'',r:'divider',code:code(''),
+ steps:[{c:'Train the models',say:'Now the machine learning, all of it in SQL.'}]},
+
 {act:'Act III · Demo: three models',t:'Model 1: predict future spend',k:'Regression · train',m:2,run:true,
  lede:'Question one is a number, so we use linear regression. We hold out every fifth customer so we can test the model on rows it never trained on.',
  r:'split',
@@ -425,7 +466,7 @@ FROM shopsmart_ml.customers_rfm;`),
   {c:'Tell BigQuery to respect our split',say:'CUSTOM split with is_eval: TRUE rows evaluate, FALSE rows train. 960 train, 240 evaluate.'},
   {c:'One statement trains the model',say:'When the job finishes, spend_model appears under the dataset in Explorer. CREATE OR REPLACE overwrites any earlier model with the same name.'}]},
 
-{act:'Act III · Demo: three models',t:'Read the model page',nocode:true,k:'Training, evaluation, inference',m:2,
+{act:'Act III · Demo: three models',t:'Read the model page',nocode:true,wide:true,k:'Training, evaluation, inference',m:2,
  lede:'The model now sits under your dataset in Explorer. Click it. These are the words you will meet there.',
  r:'page',
  code:code(`-- Explorer → shopsmart_ml → Models → click a model §0
@@ -559,6 +600,9 @@ ORDER BY centroid_id;`),
   {c:'The risky group appears without using the label',say:'Joining churn afterwards: the fading group churns about 76% of the time against 23% and 36% for the others. Clustering found a risk group without ever seeing the label. Each group gets its own play.'}]},
 
 // ===== ACT IV =====
+{act:'Act IV · Put it to work',t:'Put it to work',k:'Section',m:0,full:true,cover:true,sub:'Turn predictions into decisions.',lede:'',r:'divider',code:code(''),
+ steps:[{c:'Put it to work',say:'A model matters only when someone acts on it.'}]},
+
 {act:'Act IV · Put it to work',t:'One customer, three answers',k:'Combine the models',m:3,run:true,
  lede:'Move the sliders. The same three features feed all three models, so one customer gets a spend forecast, a churn risk and a segment.',
  r:'card',
@@ -637,7 +681,7 @@ GROUP BY segment ORDER BY segment; §2`),
  steps:[
   {c:'Define value at risk',say:'Lifetime spend times churn probability. A simple, explainable score the business can argue with and improve. Customers 6 and 7 both have a high risk, but customer 7 spent $969 and customer 6 only $152: that is a different call.'},
   {c:'Rank the top ten',say:'This is the Monday call list. The bars show value at risk, the label shows the churn probability.'},
-  {c:'Zoom out to the segments',say:'Count high-risk customers and total value at risk per segment. Your segment ids may be ordered differently; read them via the profile from stage 18. Notice the fading group has the most high-risk customers, but the high-value group has the most money at risk. That is the budget discussion.'}]},
+  {c:'Zoom out to the segments',say:'Count high-risk customers and total value at risk per segment. Your segment ids may be ordered differently; read them via the profile from stage 20. Notice the fading group has the most high-risk customers, but the high-value group has the most money at risk. That is the budget discussion.'}]},
 
 {act:'Act IV · Put it to work',t:'Warm start: keep learning, do not start over',k:'Warm-start training',m:3,run:true,
  lede:'warm_start = TRUE retrains a model from the weights it already has. We train a little, look at the loss, then carry on from there.',
@@ -710,7 +754,7 @@ FROM ML.EVALUATE(MODEL shopsmart_ml.churn_model_candidate); §2`),
   {c:'A schedule starts the loop',say:'Scheduled queries, Dataform or Airflow can run the same SQL you ran in the console.'},
   {c:'Retrain with fresh snapshots',say:'Retraining is the same statement. Use a new snapshot date and its 90-day outcomes.'},
   {c:'Gate on evaluation',say:'Train a candidate first. Only if it beats the threshold you agreed, for example roc_auc above 0.8, rerun the training statement with the live name churn_model.'},
-  {c:'Score and persist',say:'Rebuild the scorecard table from stage 20 so dashboards and campaigns always read the latest scores.'},
+  {c:'Score and persist',say:'Rebuild the scorecard table from stage 23 so dashboards and campaigns always read the latest scores.'},
   {c:'Review, repeat, and clean up when done',say:'Check results against what really happened and repeat. For this demo the last step is cleanup, covered next.'}]},
 
 {act:'Act IV · Put it to work',t:'Recap, caveats and cleanup',k:'Wrap-up',m:2,run:true,noall:true,
@@ -723,27 +767,30 @@ DROP SCHEMA IF EXISTS shopsmart_ml CASCADE; §3`),
   {c:'What we built',say:'A spend model, a churn model, a segmentation, and a scorecard that joins them. The same four-step loop each time.'},
   {c:'What to be honest about',say:'The data is synthetic, and we scored rows used during development. A real project needs a proper time-based holdout and monitoring. Training can incur cost, so check BigQuery and BigQuery ML pricing.'},
   {c:'Where to go next',say:'Time-series forecasting with ARIMA_PLUS, boosted trees and hyperparameter tuning, TRANSFORM for feature prep inside the model, and Gemini via remote models for text.'},
-  {c:'Clean up the dataset',say:'Verify the project and that shopsmart_ml is your dedicated demo dataset. DROP SCHEMA ... CASCADE removes all tables and models in it.'}]}
+  {c:'Clean up the dataset',say:'Verify the project and that shopsmart_ml is your dedicated demo dataset. DROP SCHEMA ... CASCADE removes all tables and models in it.'}]},
+
+{act:'Act IV · Put it to work',t:'Questions?',k:'Close',m:0,full:true,cover:true,lede:'',r:'closing',code:code(''),
+ steps:[{c:'Questions',say:'Recap the three ideas, then open the floor. LAB.md has answers to the common questions.'}]}
 ];
 
 // ---------- charts BigQuery Studio draws for you (no extra SQL) ----------
 // VIZ[stage number][step index] = [where to click, what to point at]
 const EVAL='Explorer → churn_model → Evaluation tab';
-const SEGBAR=['Run the profile query → Chart tab → Bar · X centroid_id · Y churn_rate','One bar towers over the other two: that is the group to worry about.'];
+const SEGBAR=['Chart tab → Bar · centroid_id × churn_rate','One bar towers over the other two: that is the group to worry about.'];
 const VIZ={
-  14:{0:['Run ML.WEIGHTS → Chart tab → Bar · X processed_input · Y weight','The intercept dwarfs the other bars. The churn weights chart better.']},
-  15:{5:['Run ML.WEIGHTS → Chart tab → Bar · X processed_input · Y weight','Bars above zero push towards churn, bars below protect.']},
-  16:{0:[EVAL,'BigQuery draws the confusion matrix for you.'],
+  16:{0:['Chart tab → Bar · processed_input × weight','The intercept dwarfs the other bars. The churn weights chart better.']},
+  17:{5:['Chart tab → Bar · processed_input × weight','Bars above zero push towards churn, bars below protect.']},
+  18:{0:[EVAL,'BigQuery draws the confusion matrix for you.'],
       1:[EVAL,'Drag the threshold slider and watch precision and recall trade off.'],
       2:[EVAL,'ROC and precision-recall curves, ready made. Or chart ML.ROC_CURVE: Line · X false_positive_rate · Y recall.']},
-  17:{2:['Explorer → customer_segments → Evaluation tab','Compare the three groups feature by feature.']},
-  18:{0:SEGBAR,1:SEGBAR},
-  21:{2:['Run the by-segment query → Chart tab → Bar · X segment · Y value_at_risk','Compare it with the head count: most risky people and most money are different groups.']},
-  22:{2:['Run ML.TRAINING_INFO → Chart tab → Line · X step · Y loss','The loss is still falling when training stops.'],
-      3:['Run it again → Chart tab → Line · X step · Y loss','The line carries on downwards: nothing was forgotten.']}
+  19:{2:['Explorer → customer_segments → Evaluation tab','Compare the three groups feature by feature.']},
+  20:{0:SEGBAR,1:SEGBAR},
+  24:{2:['Chart tab → Bar · segment × value_at_risk','Compare it with the head count: most risky people and most money are different groups.']},
+  25:{2:['Chart tab → Line · step × loss','The loss is still falling when training stops.'],
+      3:['Run again → Chart tab → Line · step × loss','The line carries on downwards: nothing was forgotten.']}
 };
 function drawViz(){const v=(VIZ[si+1]||{})[sp],box=$('viz');box.hidden=!v;
-  box.innerHTML=v?`<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="15" width="6" height="12" rx="2" fill="#4f8260"/><rect x="12" y="4" width="6" height="23" rx="2" fill="#ec6a4c"/><rect x="21" y="10" width="6" height="17" rx="2" fill="#6a3b7d"/></svg><div><h6>See it as a chart in BigQuery</h6><div class="path">${v[0]}</div><p>${v[1]}</p></div>`:''}
+  box.title=v?v[1]:'';box.innerHTML=v?`<svg viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="15" width="6" height="12" rx="2" fill="#4f8260"/><rect x="12" y="4" width="6" height="23" rx="2" fill="#ec6a4c"/><rect x="21" y="10" width="6" height="17" rx="2" fill="#6a3b7d"/></svg><div><h6>See it in BigQuery</h6><div class="path">${v[0]}</div></div>`:''}
 
 // ---------- highlighter ----------
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -769,7 +816,7 @@ const avg=(a,f)=>a.reduce((s,o)=>s+f(o),0)/a.length;
 function clip(n,dx,dy){const t=Math.min((n.w/2)/Math.abs(dx||1e-9),(n.h/2)/Math.abs(dy||1e-9));return[n.x+n.w/2+dx*t,n.y+n.h/2+dy*t]}
 function rGraph(S,step){
   const by={};S.nodes.forEach(n=>by[n.id]=n);
-  let h=`<svg class="gsvg" viewBox="0 0 760 ${S.h}" role="img" aria-label="diagram"><defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#33203f"/></marker><marker id="arf" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ec6a4c"/></marker></defs>`;
+  let h=`<svg class="gsvg" viewBox="0 0 760 ${S.h}" role="img" aria-label="diagram"><defs><marker id="ar" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#33203f"/></marker><marker id="arf" viewBox="0 0 10 10" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ec6a4c"/></marker></defs>`;
   let top='';
   S.edges.forEach(e=>{if(e.at>step)return;const a=by[e.a],b=by[e.b];if(a.at>step||b.at>step)return;
     const ca=[a.x+a.w/2,a.y+a.h/2],cb=[b.x+b.w/2,b.y+b.h/2];const dx=cb[0]-ca[0],dy=cb[1]-ca[1];
@@ -893,6 +940,8 @@ function rPage(S,step){
   return `<div class="stack">${cards([['Warm start','Resume training from the current weights, not from zero'],['Model Registry','Vertex AI catalogue of models and versions. Deploy from there for real-time answers. Opt in; not needed today.']])}</div>`;
 }
 function rCover(){return `<div class="hero"><div class="tag">BigQuery ML · a one-hour introduction</div><h2>Machine learning<br>with just <i>SQL</i></h2><p>One online store. Real questions. Answered inside the warehouse.</p><div class="flow"><span>Prepare</span><span>Train</span><span>Evaluate</span><span>Predict</span></div></div>`}
+function rDivider(S){return `<div class="hero"><div class="tag">Part ${secOf(S)+1} of 4</div><h2>${S.t}</h2><p>${S.sub}</p></div>`}
+function rClosing(){return `<div class="hero"><div class="tag">What you learned</div><h2>Questions<i>?</i></h2><div class="flow"><span>Train with CREATE MODEL</span><span>Check with ML.EVALUATE</span><span>Use with ML.PREDICT</span></div></div>`}
 function rMeet(S,step){
   const row=(title,tiles)=>`<h5>${title}</h5><div class="row">${tiles.join('')}</div>`;
   let h=`<div class="meet"><h2>Meet Shop<i>Smart</i></h2><p class="intro">A fictional online store with a familiar problem: customers order for a while, and then some quietly stop.</p>`;
@@ -947,7 +996,7 @@ function rRecap(S,step){
   if(step===1)return `<div class="stack">`+['The data is synthetic: formulas tie past behaviour to future outcomes, so results are teachable, not real-world accuracy.','We scored rows that were part of model development. Real projects need a time-based holdout.','Models are simple baselines. Always compare with a naive rule before trusting one.','Training and queries can incur cost. Check BigQuery and BigQuery ML pricing first.'].map(t=>`<div class="pnl" style="font-size:14px;line-height:1.5">${t}</div>`).join('')+`</div>`;
   if(step===2)return `<div class="grid2" style="width:100%">`+[['Forecasting','ARIMA_PLUS for orders per day'],['Better models','boosted trees and hyperparameter tuning'],['TRANSFORM','feature prep stored inside the model'],['Gemini in SQL','remote models for text and reviews']].map(a=>`<div class="pnl"><h5>${a[0]}</h5><div style="font-size:14px;line-height:1.5">${a[1]}</div></div>`).join('')+`</div>`;
   return `<div class="stack"><div class="pnl warn"><h5>Before you run DROP SCHEMA</h5><div style="font-size:14px;line-height:1.6">Check you are in the right project. Check shopsmart_ml is your dedicated demo dataset. DROP SCHEMA ... CASCADE deletes every table and model inside it.</div></div></div>`}
-const R={graph:rGraph,data:rData,gen:rGen,checks:rChecks,explore:rExplore,split:rSplit,regEval:rRegEval,cover:rCover,meet:rMeet,churnTrain:rChurnTrain,page:rPage,warm:rWarm,clfEval:rClfEval,cluster:rCluster,card:rCard,score:rScore,prio:rPrio,recap:rRecap};
+const R={graph:rGraph,data:rData,gen:rGen,checks:rChecks,explore:rExplore,split:rSplit,regEval:rRegEval,cover:rCover,divider:rDivider,closing:rClosing,meet:rMeet,churnTrain:rChurnTrain,page:rPage,warm:rWarm,clfEval:rClfEval,cluster:rCluster,card:rCard,score:rScore,prio:rPrio,recap:rRecap};
 
 // ---------- app ----------
 const $=id=>document.getElementById(id);
@@ -956,25 +1005,55 @@ const total=ST.reduce((a,s)=>a+s.m,0);
 const fmt=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
 function drawClock(){$('clock').innerHTML='<b>'+fmt(secs)+'</b> / '+fmt(total*60)+(timer?'':' ⏸')}
 function startClock(){if(timer)return;timer=setInterval(()=>{secs++;drawClock()},1000);drawClock()}
+const SECTIONS=['Welcome','Data','Models','Use it'];
+const secOf=s=>/^Act IV /.test(s.act)?3:/^Act III /.test(s.act)?2:/^Act II /.test(s.act)?1:0;
+// intro = first sentence on screen, the rest goes to the speaker notes
+const firstLine=t=>(/^.*?[.?!](?=\s|$)/.exec(t)||[t])[0];
+// show only the statement(s) the current step is about
+function visible(S,n){const L=S.code.lines,M=S.code.marks,blocks=[[]];
+  L.forEach((l,i)=>{if(l.trim())blocks[blocks.length-1].push(i);else if(blocks[blocks.length-1].length)blocks.push([])});
+  const hit=blocks.filter(b=>b.some(i=>M[i].includes(n)));
+  return (hit.length?hit:blocks.slice(0,1)).flatMap((b,k)=>k?[-1,...b]:b)}
 function render(){
   const S=ST[si],step=S.steps[sp];
-  $('act').textContent=S.act;
-  document.body.classList.toggle('full',!!S.full);document.body.classList.toggle('cover',!!S.cover);
+  $('act').textContent=SECTIONS[secOf(S)];
+  document.body.classList.toggle('full',!!S.full);document.body.classList.toggle('cover',!!S.cover);document.body.classList.toggle('wide',!!S.wide);document.body.classList.toggle('first',si===0);
   document.querySelector('.codewrap')&&(document.querySelector('.codewrap').hidden=!!S.nocode);
-  $('next').textContent=S.cover?'Start →':'Next →';
-  $('kick').textContent=`Stage ${si+1} of ${ST.length} · ${S.k} · about ${S.m} min`;
-  $('title').textContent=S.t;$('lede').textContent=S.lede;
+  $('next').textContent=si===0?'Start →':'Next →';
+  $('kick').textContent=SECTIONS[secOf(S)];
+  $('title').textContent=S.t;$('lede').textContent=firstLine(S.lede);
   const st=$('step');st.style.animation='none';void st.offsetWidth;st.style.animation='';
-  st.innerHTML=`<div class="n">STEP ${sp+1} OF ${S.steps.length}</div><div class="cap">${step.c}</div><div class="say">${step.say}</div>`;
-  const any=S.code.marks.some(m=>m.includes(sp));$('code').classList.toggle('plain',!any);$('code').innerHTML=S.code.lines.map((l,i)=>`<span class="ln${S.code.marks[i].includes(sp)?' on':''}">${hl(l)||' '}</span>`).join('');
-  const on=$('code').querySelector('.ln.on');if(on){const c=$('code');c.scrollTop=Math.max(0,on.offsetTop-c.clientHeight/3)}
-  drawStage();drawViz();drawQuiz();
-  $('ticks').innerHTML=ST.map((s,i)=>`<button class="tick${i<si?' done':''}${i===si?' cur':''}" data-i="${i}" title="${i+1}. ${s.t}" aria-label="stage ${i+1}"></button>`).join('');
+  st.innerHTML=`<div class="n">STEP ${sp+1} OF ${S.steps.length}</div><div class="cap">${step.c}</div><div class="say">${sp===0&&S.lede.length>firstLine(S.lede).length?S.lede.slice(firstLine(S.lede).length).trim()+' ':''}${step.say}${(VIZ[si+1]||{})[sp]?' Chart: '+VIZ[si+1][sp][1]:''}</div>`;
+  const vis=visible(S,sp),any=S.code.marks.some(m=>m.includes(sp));$('code').classList.toggle('plain',!any);
+  $('code').innerHTML=vis.map(i=>i<0?'<span class="ln"> </span>':`<span class="ln${S.code.marks[i].includes(sp)?' on':''}">${hl(S.code.lines[i])||' '}</span>`).join('');
+  $('code').scrollTop=0;const on=$('code').querySelector('.ln.on');if(on){const c=$('code');c.scrollTop=Math.max(0,on.offsetTop-c.clientHeight/2)}
+  $('copy').hidden=!!S.nocopy;
+  // a predict-then-reveal question takes the place of the code
+  document.querySelector('.codewrap')&&(document.querySelector('.codewrap').hidden=!!S.nocode||!!step.q);
+  drawStage();drawViz();drawQuiz();fit();
+  $('ticks').innerHTML=SECTIONS.map((c,n)=>{const at=ST.map((s,i)=>secOf(s)===n?i:-1).filter(i=>i>=0),p=si<at[0]?0:si>at[at.length-1]?100:(si-at[0]+1)/at.length*100;
+    return `<button class="tick${secOf(S)===n?' cur':''}" data-i="${at[0]}"><span>${c}</span><i><b style="width:${p}%"></b></i></button>`}).join('');
   $('dots').innerHTML=S.steps.map((s,i)=>`<button class="dot${i===sp?' on':i<sp?' past':''}" data-s="${i}" aria-label="step ${i+1}"></button>`).join('');
   $('prev').disabled=si===0&&sp===0;$('next').disabled=si===ST.length-1&&sp===S.steps.length-1&&(!step.q||rev);
   const h='stage-'+(si+1);if(location.hash!=='#'+h){navFromHash=true;location.hash=h}
 }
-function drawStage(){const S=ST[si];$('stage').innerHTML=R[S.r](S,sp+(S.off||0),rev);if(S.r==='card')bindCard()}
+// SHOTS[stage number][step index] = [file in images/, caption]
+const SHOTS={8:{3:['explorer.png','Explorer: the dataset with its table and models']},
+  9:{3:['schema.png','Table page → Schema: every column has a description']},
+  15:{0:['model-details.png','Model page → Details'],1:['model-training.png','Model page → Training']},
+  18:{2:['model-evaluation.png','churn_model → Evaluation']},
+  24:{2:['chart.png','Query results → Chart tab']}};
+const MISSING=new Set();
+function noShot(f){MISSING.add(f);drawStage()}
+// shrink a visual that is taller than its panel, so the page never scrolls
+function fit(){const st=$('stage'),c=st.firstElementChild;if(!c||!c.getBoundingClientRect||innerWidth<=920||c.tagName.toLowerCase()==='svg')return;
+  c.style.zoom='';const room=st.clientHeight-32;
+  for(let i=0;i<3;i++){const tall=c.getBoundingClientRect().height;if(tall<=room)break;c.style.zoom=(parseFloat(getComputedStyle(c).zoom)||1)*room/tall*.99}}
+addEventListener('resize',()=>drawStage());
+function zoomShot(src){$('zoomimg').src=src;$('zoom').classList.add('show')}
+function drawStage(){const S=ST[si],shot=(SHOTS[si+1]||{})[sp];
+  if(shot&&!MISSING.has(shot[0])){$('stage').innerHTML=`<figure class="shot"><img src="images/${shot[0]}" alt="${shot[1]}" onerror="noShot('${shot[0]}')" onclick="zoomShot(this.src)"><figcaption>${shot[1]} · click to zoom</figcaption></figure>`;return}
+  $('stage').innerHTML=R[S.r](S,sp+(S.off||0),rev);if(S.r==='card')bindCard();fit()}
 function drawQuiz(){const q=ST[si].steps[sp].q,box=$('qz');
   if(!q){box.hidden=true;return}
   box.hidden=false;
@@ -995,7 +1074,7 @@ function go(i){rev=false;si=i;sp=0;render()}
 function copyText(t,btn){const done=()=>{const o=btn.dataset.o||btn.textContent;btn.dataset.o=o;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1400)};
   const fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()};
   try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}}
-$('copy').onclick=e=>copyText(ST[si].code.lines.join('\n'),e.currentTarget);
+$('copy').onclick=e=>copyText(visible(ST[si],sp).map(i=>i<0?'':ST[si].code.lines[i]).join('\n'),e.currentTarget);
 const stmts=s=>s.code.lines.join('\n').split(/\n\s*\n/);
 function kitHtml(){return ST.map((s,i)=>s.run?stmts(s).map((q,j,a)=>`<div class="kit"><div class="kh"><div><b>Stage ${i+1}${a.length>1?'.'+(j+1):''}</b> ${s.t}</div><button class="btn" data-k="${i}" data-j="${j}">Copy</button></div><pre class="code kc">${q.split('\n').map(l=>hl(l)||' ').join('\n')}</pre></div>`).join(''):'').join('')}
 $('kitbtn').onclick=()=>{$('kit').classList.add('show')};
@@ -1014,7 +1093,7 @@ $('ov').onclick=e=>{if(e.target===$('ov'))overview(false)};
 $('ovh').textContent=ST.length+' stages · about '+total+' minutes';
 $('ovg').innerHTML=ST.map((s,i)=>`<button class="ovi" data-i="${i}"><b>${String(i+1).padStart(2,'0')} · ${s.m} MIN</b><span>${s.t}</span><small>${s.k}</small>${VIZ[i+1]?'<em>BigQuery chart</em>':''}</button>`).join('');
 $('ovg').onclick=e=>{const b=e.target.closest('.ovi');if(b){overview(false);go(+b.dataset.i)}};
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Escape'){overview(false);$('kit').classList.remove('show');return}if(document.querySelector('.ov.show'))return;
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key==='Escape'){$('zoom').classList.remove('show');overview(false);$('kit').classList.remove('show');return}if(document.querySelector('.ov.show'))return;
   if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();next()}
   else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();prev()}
   else if(e.key==='n'||e.key==='N')notes();
@@ -1023,6 +1102,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key
   else if(e.key==='Escape')overview(false);
   else if(e.key==='ArrowDown'){e.preventDefault();if(si<ST.length-1)go(si+1)}
   else if(e.key==='ArrowUp'){e.preventDefault();if(si>0)go(si-1)}});
+addEventListener('fullscreenchange',()=>document.body.classList.toggle('present',!!document.fullscreenElement));
 addEventListener('hashchange',()=>{if(navFromHash){navFromHash=false;return}const m=/^#stage-(\d+)$/.exec(location.hash);if(m){const i=+m[1]-1;if(i>=0&&i<ST.length)go(i)}});
 (function(){const m=/^#stage-(\d+)$/.exec(location.hash);if(m){const i=+m[1]-1;if(i>=0&&i<ST.length)si=i}drawClock();render()})();
 </script>
